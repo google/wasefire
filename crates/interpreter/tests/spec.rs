@@ -92,6 +92,7 @@ fn patch_content(name: &str, content: &mut String) {
         }
         "utf8-invalid-encoding" => {
             // TODO: Remove when wast rejects consecutive underscores in \u{...} escapes.
+            assert!(parser::ParseBuffer::new(r#"(func (export "\u{1__F600}"))"#).is_ok());
             replace_with(
                 content,
                 "\n(assert_malformed\n  (module quote \"(func (export \\\"\\\\u{1__F600}\\\"))\")",
