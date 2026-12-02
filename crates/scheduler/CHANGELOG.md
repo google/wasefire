@@ -10,6 +10,7 @@
 
 ### Patch
 
+- Stop using `log::Debug2Format()` when logging errors
 - Enable `unreachable_pub` lint
 - Disable `unused-features` lint
 - Use heterogeneous try blocks when needed
