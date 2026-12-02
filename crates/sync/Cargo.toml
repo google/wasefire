@@ -10,6 +10,9 @@ categories = ["concurrency", "no-std"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
+[features]
+unsafe-assume-single-core = ["portable-atomic/unsafe-assume-single-core"]
+
 [dependencies]
 portable-atomic = { version = "1.15.0", default-features = false }
 
@@ -17,9 +20,6 @@ portable-atomic = { version = "1.15.0", default-features = false }
 version = "0.12.3"
 default-features = false
 features = ["lazy", "once", "portable_atomic", "spin_mutex"]
-
-[features]
-unsafe-assume-single-core = ["portable-atomic/unsafe-assume-single-core"]
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -13,14 +13,14 @@ publish = true
 [package.metadata.docs.rs]
 features = ["std"]
 
+[features]
+std = ["wasefire-error/std"]
+
 [dependencies]
 wasefire-error = { path = "../error", version = "0.1.5-git" }
 
 [dev-dependencies]
 tempfile = "3.27.0"
-
-[features]
-std = ["wasefire-error/std"]
 
 [lints]
 clippy.mod_module_files = "warn"

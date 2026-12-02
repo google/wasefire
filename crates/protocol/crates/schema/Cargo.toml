@@ -5,17 +5,17 @@ edition = "2024"
 license = "Apache-2.0"
 publish = false
 
+[features]
+device = ["wasefire-protocol/device"]
+host = ["wasefire-protocol/host"]
+
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 tokio = { version = "1.54.1", features = ["full"] }
 wasefire-cli-tools = { path = "../../../cli-tools" }
 wasefire-error = { path = "../../../error" }
 wasefire-protocol = { path = "../..", features = ["_descriptor"] }
 wasefire-wire = { path = "../../../wire", features = ["schema"] }
-
-[features]
-device = ["wasefire-protocol/device"]
-host = ["wasefire-protocol/host"]
 
 [lints]
 clippy.mod_module_files = "warn"

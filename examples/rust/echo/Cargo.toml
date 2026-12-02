@@ -4,11 +4,11 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
-[dependencies]
-wasefire = { path = "../../../crates/prelude" }
-
 [features]
 uart = []
+
+[dependencies]
+wasefire = { path = "../../../crates/prelude" }
 
 [lints]
 clippy.mod_module_files = "warn"

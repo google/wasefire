@@ -10,12 +10,6 @@ categories = ["embedded", "no-std", "wasm"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
-[lib]
-proc-macro = true
-
-[dependencies]
-wasefire-applet-api-desc = { path = "../api-desc", version = "=0.3.0-git" }
-
 [features]
 api-button = ["wasefire-applet-api-desc/api-button"]
 api-clock = ["wasefire-applet-api-desc/api-clock"]
@@ -44,6 +38,12 @@ api-uart = ["wasefire-applet-api-desc/api-uart"]
 api-usb-ctap = ["wasefire-applet-api-desc/api-usb-ctap"]
 api-usb-serial = ["wasefire-applet-api-desc/api-usb-serial"]
 api-vendor = ["wasefire-applet-api-desc/api-vendor"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+wasefire-applet-api-desc = { path = "../api-desc", version = "=0.3.0-git" }
 
 [lints]
 clippy.mod_module_files = "warn"

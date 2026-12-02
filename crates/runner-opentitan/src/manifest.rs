@@ -34,7 +34,8 @@ pub struct Manifest {
     pub usage_constraints: UsageConstraints,
     pub ecdsa_public_key: [u8; 64],
     pub reserved_public_key: [u8; 4 * 40],
-    pub reserved: [u8; 4 * 37],
+    pub reserved: [u8; 4 * 36],
+    pub dice_alg: [u8; 4],
     pub dice_cert_storage_mode: [u8; 4],
     pub on_demand_dice: [u8; 4],
     pub manifest_base_address: [u8; 4],
@@ -73,6 +74,7 @@ pub struct Extension {
 const _: () = assert!(offset_of!(Manifest, ecdsa_signature) == 0);
 const _: () = assert!(offset_of!(Manifest, usage_constraints) == 384);
 const _: () = assert!(offset_of!(Manifest, ecdsa_public_key) == 432);
+const _: () = assert!(offset_of!(Manifest, dice_alg) == 800);
 const _: () = assert!(offset_of!(Manifest, dice_cert_storage_mode) == 804);
 const _: () = assert!(offset_of!(Manifest, on_demand_dice) == 808);
 const _: () = assert!(offset_of!(Manifest, manifest_base_address) == 812);

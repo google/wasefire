@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
+[features]
+rust-crypto = ["dep:aead", "wasefire/rust-crypto"]
+
 [dependencies]
 aead = { version = "0.6.1", default-features = false, features = ["alloc"], optional = true }
 wasefire = { path = "../../../crates/prelude" }
-
-[features]
-rust-crypto = ["dep:aead", "wasefire/rust-crypto"]
 
 [lints]
 clippy.mod_module_files = "warn"

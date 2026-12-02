@@ -13,8 +13,15 @@ publish = true
 [package.metadata.docs.rs]
 features = ["device", "host"]
 
+[features]
+_descriptor = []
+_exhaustive = []
+device = []
+host = ["dep:anyhow", "dep:data-encoding", "wasefire-error/std"]
+serde = ["dep:serde", "wasefire-common/serde", "wasefire-error/serde"]
+
 [dependencies]
-anyhow = { version = "1.0.104", default-features = false, features = ["std"], optional = true }
+anyhow = { version = "1.0.105", default-features = false, features = ["std"], optional = true }
 wasefire-common = { path = "../common", version = "0.1.2-git" }
 wasefire-error = { path = "../error", version = "0.1.5-git" }
 wasefire-wire = { path = "../wire", version = "0.1.4-git" }
@@ -31,13 +38,6 @@ default-features = false
 # TODO(https://github.com/rust-lang/rust/issues/35121): Remove "unstable".
 features = ["alloc", "derive", "unstable"]
 optional = true
-
-[features]
-_descriptor = []
-_exhaustive = []
-device = []
-host = ["dep:anyhow", "dep:data-encoding", "wasefire-error/std"]
-serde = ["dep:serde", "wasefire-common/serde", "wasefire-error/serde"]
 
 [lints]
 clippy.mod_module_files = "warn"

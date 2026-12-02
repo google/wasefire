@@ -6,10 +6,10 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 data-encoding = "2.11.1"
 futures-util = "0.3.34"
-gloo = { version = "0.12.0", features = ["futures"] }
+gloo = { version = "0.13.0", features = ["futures"] }
 js-sys = "0.3.107"
 wasefire-common = { path = "../common" }
 wasefire-error = { path = "../error" }

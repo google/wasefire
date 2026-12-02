@@ -13,10 +13,30 @@ publish = true
 [package.metadata.docs.rs]
 all-features = true
 
+[features]
+action = [
+  "dep:clap",
+  "dep:humantime",
+  "dep:indicatif",
+  "dep:rusb",
+  "dep:serialport",
+  "dep:wasefire-common",
+  "dep:wasefire-interpreter",
+  "dep:wasefire-protocol",
+  "dep:wasefire-protocol-tokio",
+  "dep:wasefire-protocol-usb",
+  "dep:wasefire-wire",
+  "dep:wasmtime",
+  "cargo",
+  "tokio/time",
+]
+cargo = ["dep:cargo_metadata"]
+changelog = ["dep:clap", "dep:semver", "cargo"]
+
 [dependencies]
-anyhow = { version = "1.0.104", default-features = false, features = ["std"] }
+anyhow = { version = "1.0.105", default-features = false, features = ["std"] }
 cargo_metadata = { version = "0.23.1", default-features = false, optional = true }
-flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 humantime = { version = "2.4.0", default-features = false, optional = true }
 indicatif = { version = "0.18.6", default-features = false, optional = true }
 log = { version = "0.4.35", default-features = false }
@@ -26,13 +46,13 @@ semver = { version = "1.0.28", default-features = false, optional = true }
 serde = { version = "1.0.229", default-features = false, features = ["derive"] }
 serialport = { version = "4.10.1", default-features = false, optional = true }
 tar = { version = "0.4.46", default-features = false }
-toml = { version = "1.1.8", default-features = false, features = ["display", "parse", "serde"] }
+toml = { version = "1.2.3", default-features = false, features = ["display", "parse", "serde"] }
 wasefire-common = { path = "../common", version = "0.1.2-git", optional = true }
 wasefire-interpreter = { path = "../interpreter", version = "0.5.1-git", optional = true }
 wasefire-wire = { path = "../wire", version = "0.1.4-git", optional = true }
 
 [dependencies.clap]
-version = "4.6.7"
+version = "4.6.10"
 default-features = false
 features = ["derive", "env", "std"]
 optional = true
@@ -61,30 +81,10 @@ features = ["host", "log"]
 optional = true
 
 [dependencies.wasmtime]
-version = "50.0.1"
+version = "51.0.0"
 default-features = false
 features = ["anyhow", "cranelift", "pulley"]
 optional = true
-
-[features]
-action = [
-  "cargo",
-  "dep:clap",
-  "dep:humantime",
-  "dep:indicatif",
-  "dep:rusb",
-  "dep:serialport",
-  "dep:wasefire-common",
-  "dep:wasefire-interpreter",
-  "dep:wasefire-protocol",
-  "dep:wasefire-protocol-tokio",
-  "dep:wasefire-protocol-usb",
-  "dep:wasefire-wire",
-  "dep:wasmtime",
-  "tokio/time",
-]
-cargo = ["dep:cargo_metadata"]
-changelog = ["cargo", "dep:clap", "dep:semver"]
 
 [lints]
 clippy.mod_module_files = "warn"

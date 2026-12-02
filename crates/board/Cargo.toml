@@ -13,38 +13,6 @@ publish = true
 [package.metadata.docs.rs]
 features = ["full-api", "std"]
 
-[dependencies]
-aead = { version = "0.6.1", default-features = false, optional = true }
-aes = { version = "0.9.4", default-features = false, optional = true }
-aes-gcm = { version = "0.11.1", default-features = false, optional = true }
-bytemuck = { version = "1.25.2", default-features = false }
-cbc = { version = "0.2.1", default-features = false, optional = true }
-ccm = { version = "0.6.1", default-features = false, optional = true }
-crypto-common = { version = "0.2.2", default-features = false, optional = true }
-data-encoding = { version = "2.11.1", default-features = false, features = ["alloc"] }
-defmt = { version = "1.2.0", default-features = false, optional = true }
-derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
-digest = { version = "0.11.3", default-features = false, optional = true }
-ecdsa = { version = "0.17.0", default-features = false, optional = true }
-ed25519-dalek = { version = "3.0.0", default-features = false, optional = true }
-elliptic-curve = { version = "0.14.3", default-features = false, optional = true }
-hmac = { version = "0.13.0", default-features = false, optional = true }
-p256 = { version = "0.14.0", default-features = false, optional = true }
-p384 = { version = "0.14.0", default-features = false, optional = true }
-sha2 = { version = "0.11.1", default-features = false, optional = true }
-signature = { version = "3.0.0", default-features = false, optional = true }
-typenum = { version = "1.20.1", default-features = false, optional = true }
-usb-device = { version = "0.3.2", default-features = false }
-usbd-hid = { version = "0.10.2", default-features = false, optional = true }
-usbd-serial = { version = "0.2.2", default-features = false, optional = true }
-wasefire-common = { path = "../common", version = "0.1.2-git" }
-wasefire-error = { path = "../error", version = "0.1.5-git" }
-wasefire-logger = { path = "../logger", version = "0.2.2-git" }
-wasefire-protocol = { path = "../protocol", version = "0.5.0-git" }
-wasefire-store = { path = "../store", version = "0.3.3-git", optional = true }
-wasefire-sync = { path = "../sync", version = "0.1.4-git" }
-zeroize = { version = "1.9.1", default-features = false, optional = true }
-
 [features]
 std = ["wasefire-store?/std"]
 
@@ -118,22 +86,22 @@ full-api = [
 # Software crypto features. DO NOT enable those features if you also depend on
 # the scheduler. Instead, use the `software-crypto` features of the scheduler.
 software-crypto-aes128-ccm = [
-  "api-crypto-aes128-ccm",
   "dep:aes",
   "dep:ccm",
+  "api-crypto-aes128-ccm",
   "internal-software-crypto-aead",
 ]
-software-crypto-aes256-cbc = ["api-crypto-aes256-cbc", "dep:aes", "internal-software-crypto-cbc"]
+software-crypto-aes256-cbc = ["dep:aes", "api-crypto-aes256-cbc", "internal-software-crypto-cbc"]
 software-crypto-aes256-gcm = [
+  "dep:aes-gcm",
   "aes-gcm?/aes",
   "api-crypto-aes256-gcm",
-  "dep:aes-gcm",
   "internal-software-crypto-aead",
 ]
 software-crypto-ed25519 = [
-  "api-crypto-ed25519",
   "dep:ed25519-dalek",
   "dep:zeroize",
+  "api-crypto-ed25519",
   "ed25519-dalek?/rand_core",
   "internal-crypto-rng",
 ]
@@ -148,47 +116,47 @@ software-crypto-hmac-sha384 = [
   "internal-software-crypto-hmac",
 ]
 software-crypto-p256 = [
+  "dep:p256",
   "api-crypto-p256",
   "api-crypto-sha256",
-  "dep:p256",
   "internal-software-crypto-ecc",
   "p256?/ecdsa",
 ]
 software-crypto-p256-ecdh = [
-  "api-crypto-p256-ecdh",
   "dep:p256",
+  "api-crypto-p256-ecdh",
   "internal-software-crypto-ecdh",
   "p256?/arithmetic",
 ]
 software-crypto-p256-ecdsa = [
+  "dep:p256",
   "api-crypto-p256-ecdsa",
   "api-crypto-sha256",
-  "dep:p256",
   "internal-software-crypto-ecdsa",
   "p256?/ecdsa",
 ]
 software-crypto-p384 = [
+  "dep:p384",
   "api-crypto-p384",
   "api-crypto-sha384",
-  "dep:p384",
   "internal-software-crypto-ecc",
   "p384?/ecdsa",
 ]
 software-crypto-p384-ecdh = [
-  "api-crypto-p384-ecdh",
   "dep:p384",
+  "api-crypto-p384-ecdh",
   "internal-software-crypto-ecdh",
   "p384?/arithmetic",
 ]
 software-crypto-p384-ecdsa = [
+  "dep:p384",
   "api-crypto-p384-ecdsa",
   "api-crypto-sha384",
-  "dep:p384",
   "internal-software-crypto-ecdsa",
   "p384?/ecdsa",
 ]
-software-crypto-sha256 = ["api-crypto-sha256", "dep:sha2"]
-software-crypto-sha384 = ["api-crypto-sha384", "dep:sha2"]
+software-crypto-sha256 = ["dep:sha2", "api-crypto-sha256"]
+software-crypto-sha384 = ["dep:sha2", "api-crypto-sha384"]
 
 # Internal features.
 internal-api-crypto = []
@@ -215,7 +183,7 @@ internal-api-crypto-hmac = [
 internal-api-fingerprint = []
 internal-api-store = []
 internal-api-usb = []
-internal-crypto-rng = ["api-rng", "dep:signature", "internal-with-error", "signature?/rand_core"]
+internal-crypto-rng = ["dep:signature", "api-rng", "internal-with-error", "signature?/rand_core"]
 internal-software-crypto = [
   "software-crypto-aes128-ccm",
   "software-crypto-aes256-cbc",
@@ -254,6 +222,38 @@ internal-software-crypto-ecdsa = [
 internal-software-crypto-hmac = ["dep:hmac"]
 internal-test-software-crypto = []
 internal-with-error = []
+
+[dependencies]
+aead = { version = "0.6.1", default-features = false, optional = true }
+aes = { version = "0.9.4", default-features = false, optional = true }
+aes-gcm = { version = "0.11.1", default-features = false, optional = true }
+bytemuck = { version = "1.25.2", default-features = false }
+cbc = { version = "0.2.1", default-features = false, optional = true }
+ccm = { version = "0.6.1", default-features = false, optional = true }
+crypto-common = { version = "0.2.2", default-features = false, optional = true }
+data-encoding = { version = "2.11.1", default-features = false, features = ["alloc"] }
+defmt = { version = "1.2.0", default-features = false, optional = true }
+derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
+digest = { version = "0.11.3", default-features = false, optional = true }
+ecdsa = { version = "0.17.0", default-features = false, optional = true }
+ed25519-dalek = { version = "3.0.0", default-features = false, optional = true }
+elliptic-curve = { version = "0.14.3", default-features = false, optional = true }
+hmac = { version = "0.13.0", default-features = false, optional = true }
+p256 = { version = "0.14.0", default-features = false, optional = true }
+p384 = { version = "0.14.0", default-features = false, optional = true }
+sha2 = { version = "0.11.3", default-features = false, optional = true }
+signature = { version = "3.0.0", default-features = false, optional = true }
+typenum = { version = "1.20.1", default-features = false, optional = true }
+usb-device = { version = "0.3.3", default-features = false }
+usbd-hid = { version = "0.10.2", default-features = false, optional = true }
+usbd-serial = { version = "0.2.2", default-features = false, optional = true }
+wasefire-common = { path = "../common", version = "0.1.2-git" }
+wasefire-error = { path = "../error", version = "0.1.5-git" }
+wasefire-logger = { path = "../logger", version = "0.2.2-git" }
+wasefire-protocol = { path = "../protocol", version = "0.5.0-git" }
+wasefire-store = { path = "../store", version = "0.3.3-git", optional = true }
+wasefire-sync = { path = "../sync", version = "0.1.4-git" }
+zeroize = { version = "1.9.2", default-features = false, optional = true }
 
 [lints]
 clippy.mod_module_files = "warn"

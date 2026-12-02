@@ -10,6 +10,15 @@ categories = ["embedded", "no-std", "wasm"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
+[features]
+# Enable debugging features (only works for targets with std).
+debug = []
+# Enable support for specific types.
+float-types = ["dep:libm"]
+# Use safe operations when time-of-use and time-of-check differ.
+toctou = []
+vector-types = []
+
 [dependencies]
 derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
 libm = { version = "0.2.16", default-features = false, optional = true }
@@ -21,15 +30,6 @@ wasefire-error = { path = "../error", version = "0.1.5-git" }
 [dev-dependencies]
 lazy_static = "1.5.1"
 wast = "263.0.0"
-
-[features]
-# Enable debugging features (only works for targets with std).
-debug = []
-# Enable support for specific types.
-float-types = ["dep:libm"]
-# Use safe operations when time-of-use and time-of-check differ.
-toctou = []
-vector-types = []
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -5,8 +5,8 @@ edition = "2024"
 license = "Apache-2.0"
 
 [dependencies]
-anyhow = "1.0.104"
-clap = { version = "4.6.7", features = ["derive"] }
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 common = { path = "../common" }
 data-encoding = "2.11.1"
 signal-hook = "0.4.6"

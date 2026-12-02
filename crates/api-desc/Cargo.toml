@@ -10,13 +10,6 @@ categories = ["embedded", "no-std", "wasm"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
-[dependencies]
-data-encoding = { version = "2.11.1", default-features = false }
-data-encoding-macro = { version = "0.1.21", default-features = false }
-proc-macro2 = { version = "1.0.107", default-features = false }
-quote = { version = "1.0.47", default-features = false }
-syn = { version = "3.0.9", default-features = false, features = ["printing"] }
-
 [features]
 # API features.
 api-button = []
@@ -83,6 +76,13 @@ internal-api-fingerprint = []
 internal-api-platform = []
 internal-api-store = []
 internal-api-usb = []
+
+[dependencies]
+data-encoding = { version = "2.11.1", default-features = false }
+data-encoding-macro = { version = "0.1.21", default-features = false }
+proc-macro2 = { version = "1.0.107", default-features = false }
+quote = { version = "1.0.47", default-features = false }
+syn = { version = "3.0.10", default-features = false, features = ["printing"] }
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -5,6 +5,14 @@ edition = "2024"
 license = "Apache-2.0"
 publish = false
 
+[features]
+# Enabled by xtask.
+single-sided = []
+
+# Exactly one is enabled by xtask.
+board-devkit = ["header/board-devkit"]
+board-dongle = ["header/board-dongle"]
+
 [dependencies]
 cortex-m = "0.7.10"
 cortex-m-rt = "0.7.7"
@@ -19,14 +27,6 @@ wasefire-one-of = { path = "../../../one-of" }
 git = "https://github.com/ia0/panic-abort.git"
 rev = "86fe2758d1fabc677136159629c19cad3a6fe205"
 version = "0.3.2"
-
-[features]
-# Enabled by xtask.
-single-sided = []
-
-# Exactly one is enabled by xtask.
-board-devkit = ["header/board-devkit"]
-board-dongle = ["header/board-dongle"]
 
 [profile.release]
 lto = true

@@ -14,22 +14,6 @@ publish = true
 default-target = "wasm32-unknown-unknown"
 features = ["full-api", "rust-crypto"]
 
-[dependencies]
-aead = { version = "0.6.1", default-features = false, features = ["alloc"], optional = true }
-bytemuck = { version = "1.25.2", default-features = false }
-const-default = { version = "1.0.0", default-features = false, optional = true }
-crypto-common = { version = "0.2.2", default-features = false, optional = true }
-digest = { version = "0.11.3", default-features = false, features = ["mac"], optional = true }
-rlsf = { version = "0.2.3", default-features = false, optional = true }
-sealed = { version = "0.7.0", default-features = false, optional = true }
-typenum = { version = "1.20.1", default-features = false, optional = true }
-wasefire-applet-api = { path = "../api", version = "0.9.1-git", features = ["wasm"] }
-wasefire-common = { path = "../common", version = "0.1.2-git", optional = true }
-wasefire-error = { path = "../error", version = "0.1.5-git" }
-wasefire-one-of = { path = "../one-of", version = "0.1.3-git" }
-wasefire-sync = { path = "../sync", version = "0.1.4-git" }
-zeroize = { version = "1.9.1", default-features = false, features = ["derive"], optional = true }
-
 [features]
 default = ["full-api"]
 
@@ -126,6 +110,22 @@ internal-api-store = []
 internal-api-usb = []
 internal-rpc = ["dep:sealed"]
 internal-serial = ["dep:sealed"]
+
+[dependencies]
+aead = { version = "0.6.1", default-features = false, features = ["alloc"], optional = true }
+bytemuck = { version = "1.25.2", default-features = false }
+const-default = { version = "1.0.0", default-features = false, optional = true }
+crypto-common = { version = "0.2.2", default-features = false, optional = true }
+digest = { version = "0.11.3", default-features = false, features = ["mac"], optional = true }
+rlsf = { version = "0.2.3", default-features = false, optional = true }
+sealed = { version = "0.7.0", default-features = false, optional = true }
+typenum = { version = "1.20.1", default-features = false, optional = true }
+wasefire-applet-api = { path = "../api", version = "0.9.1-git", features = ["wasm"] }
+wasefire-common = { path = "../common", version = "0.1.2-git", optional = true }
+wasefire-error = { path = "../error", version = "0.1.5-git" }
+wasefire-one-of = { path = "../one-of", version = "0.1.3-git" }
+wasefire-sync = { path = "../sync", version = "0.1.4-git" }
+zeroize = { version = "1.9.2", default-features = false, features = ["derive"], optional = true }
 
 [lints]
 clippy.mod_module_files = "warn"
