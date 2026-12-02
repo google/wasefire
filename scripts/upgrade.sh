@@ -73,11 +73,22 @@ for repo in $(get_repos); do
   update_repo $repo
 done
 
-# TODO(https://github.com/killercup/cargo-edit/issues/963): Remove once global-min-publish-age is
-# observed.
-export CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow
+# TODO(https://github.com/killercup/cargo-edit/issues/963): Simplify and keep only the second loop
+# (without env and --recursive=false) once global-min-publish-age is supported by cargo upgrade. We
+# currently only observe global-min-publish-age for indirect dependencies.
 for path in $(git ls-files '*/Cargo.toml'); do
-  ./scripts/wrapper.sh cargo upgrade --manifest-path=$path --incompatible=allow
+  # We first update all dependencies according to global-min-publish-age.
+  x cargo update --manifest-path=$path
+done
+for path in $(git ls-files '*/Cargo.toml'); do
+  x env CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow ./scripts/wrapper.sh cargo upgrade \
+    --manifest-path=$path --incompatible=allow --recursive=false
+done
+for path in $(git ls-files '*/Cargo.toml'); do
+  # We finally make sure dependencies violating global-min-publish-age are picked up, because we
+  # don't process in topological order.
+  x env CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo metadata \
+    --manifest-path=$path --format-version=1 >/dev/null
 done
 
 ./scripts/audit.sh --fix
