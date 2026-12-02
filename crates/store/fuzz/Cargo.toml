@@ -14,7 +14,7 @@ path = "fuzz_targets/store.rs"
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
-rand_pcg = "0.10.2"
+rand_pcg = "0.10.3"
 strum = { version = "0.28.0", features = ["derive"] }
 wasefire-store = { path = "..", features = ["std"] }
 

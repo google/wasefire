@@ -10,6 +10,10 @@ categories = ["embedded", "no-std"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
+[features]
+_dev = []
+schema = []
+
 [lib]
 proc-macro = true
 
@@ -18,7 +22,7 @@ proc-macro2 = { version = "1.0.107", default-features = false }
 quote = { version = "1.0.47", default-features = false }
 
 [dependencies.syn]
-version = "3.0.9"
+version = "3.0.10"
 default-features = false
 features = [
   "clone-impls",
@@ -34,10 +38,6 @@ features = [
 [dev-dependencies]
 prettyplease = "0.3.0"
 similar-asserts = "2.0.0"
-
-[features]
-_dev = []
-schema = []
 
 [lints]
 clippy.mod_module_files = "warn"

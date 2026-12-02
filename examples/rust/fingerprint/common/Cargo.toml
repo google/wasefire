@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
+[features]
+serde = ["dep:serde"]
+
 [dependencies]
 wasefire-wire = { path = "../../../../crates/wire" }
 
@@ -12,9 +15,6 @@ version = "1.0.229"
 default-features = false
 features = ["alloc", "derive"]
 optional = true
-
-[features]
-serde = ["dep:serde"]
 
 [lints]
 clippy.mod_module_files = "warn"

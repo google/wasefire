@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
+[features]
+native = ["wasefire/native"]
+
 [dependencies]
 wasefire = { path = "../../../crates/prelude" }
 wasefire-error = { path = "../../../crates/error" }
-
-[features]
-native = ["wasefire/native"]
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -10,15 +10,15 @@ categories = ["embedded", "no-std"]
 include = ["/LICENSE", "/src/"]
 publish = true
 
-[dependencies]
-defmt = { version = "1.2.0", default-features = false, optional = true }
-num_enum = { version = "0.7.6", default-features = false }
-serde = { version = "1.0.229", default-features = false, features = ["derive"], optional = true }
-
 [features]
 defmt = ["dep:defmt"]
 serde = ["dep:serde"]
 std = []
+
+[dependencies]
+defmt = { version = "1.2.0", default-features = false, optional = true }
+num_enum = { version = "0.7.6", default-features = false }
+serde = { version = "1.0.229", default-features = false, features = ["derive"], optional = true }
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -84,10 +84,22 @@ fn test(repo: &str, name: &str, skip: Option<usize>) {
 }
 
 fn patch_content(name: &str, content: &mut String) {
-    if name == "br_table" {
-        // This is a corner-case we don't want to support.
-        replace_with(content, "\n  (func (export \"large\")", "\n  )\n", "");
-        replace_with(content, "\n(assert_return (invoke \"large\" ", "\n\n", "\n");
+    match name {
+        "br_table" => {
+            // This is a corner-case we don't want to support.
+            replace_with(content, "\n  (func (export \"large\")", "\n  )\n", "");
+            replace_with(content, "\n(assert_return (invoke \"large\" ", "\n\n", "\n");
+        }
+        "utf8-invalid-encoding" => {
+            // TODO: Remove when wast rejects consecutive underscores in \u{...} escapes.
+            replace_with(
+                content,
+                "\n(assert_malformed\n  (module quote \"(func (export \\\"\\\\u{1__F600}\\\"))\")",
+                "\n)\n",
+                "\n",
+            );
+        }
+        _ => (),
     }
 }
 
@@ -546,14 +558,14 @@ test!(br_on_non_null; Some(9));
 test!(br_on_null; Some(7));
 test!(br_table; Some(153));
 test!(call);
-test!(call_indirect);
+test!(call_indirect; Some(1));
 test!(call_ref; Some(31));
 test!(comments);
 test!(const_, "const");
 test!(conversions);
 test!(custom);
 test!(data);
-test!(elem; Some(2));
+test!(elem; Some(4));
 test!(endianness);
 test!(exports; Some(1));
 test!(f32);
@@ -603,8 +615,8 @@ test!(ref_func);
 test!(ref_is_null; Some(18));
 test!(ref_null; Some(32));
 test!(return_, "return");
-test!(return_call; Some(48));
-test!(return_call_indirect; Some(68));
+test!(return_call; Some(50));
+test!(return_call_indirect; Some(69));
 test!(return_call_ref; Some(48));
 test!(select; Some(1));
 test!(skip_stack_guard_page, "skip-stack-guard-page"; Some(10));

@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
+[features]
+usb = []  # Use USB serial instead of UART.
+
 [dependencies]
 interface = { path = "../interface" }
 wasefire = { path = "../../../../crates/prelude" }
-
-[features]
-usb = []  # Use USB serial instead of UART.
 
 [lints]
 clippy.mod_module_files = "warn"

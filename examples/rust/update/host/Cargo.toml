@@ -5,9 +5,9 @@ edition = "2024"
 license = "Apache-2.0"
 
 [dependencies]
-anyhow = "1.0.104"
-clap = { version = "4.6.7", features = ["derive"] }
-env_logger = "0.11.11"
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+env_logger = "0.11.12"
 log = "0.4.35"
 wasefire-cli-tools = { path = "../../../../crates/cli-tools", features = ["action"] }
 

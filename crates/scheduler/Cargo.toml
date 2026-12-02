@@ -14,35 +14,6 @@ publish = true
 [package.metadata.docs.rs]
 features = ["std", "wasm"]
 
-[dependencies]
-bytemuck = { version = "1.25.2", default-features = false, optional = true }
-crypto-common = { version = "0.2.2", default-features = false, optional = true }
-defmt = { version = "1.2.0", default-features = false, optional = true }
-derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
-digest = { version = "0.11.3", default-features = false, features = ["mac"], optional = true }
-typenum = { version = "1.20.1", default-features = false, optional = true }
-wasefire-applet-api = { path = "../api", version = "0.9.1-git", features = ["host"] }
-wasefire-board-api = { path = "../board", version = "0.11.0-git" }
-wasefire-common = { path = "../common", version = "0.1.2-git", optional = true }
-wasefire-error = { path = "../error", version = "0.1.5-git" }
-wasefire-logger = { path = "../logger", version = "0.2.2-git" }
-wasefire-one-of = { path = "../one-of", version = "0.1.3-git" }
-wasefire-protocol = { path = "../protocol", version = "0.5.0-git", features = ["device"] }
-wasefire-slice-cell = { path = "../slice-cell", version = "0.1.2-git", optional = true }
-wasefire-sync = { path = "../sync", version = "0.1.4-git", optional = true }
-
-[dependencies.wasefire-interpreter]
-path = "../interpreter"
-version = "0.5.1-git"
-features = ["toctou"]
-optional = true
-
-[dependencies.wasmtime]
-version = "50.0.1"
-default-features = false
-features = ["async", "runtime"]
-optional = true
-
 [features]
 std = ["wasefire-board-api/std"]
 
@@ -114,14 +85,14 @@ applet-api-vendor = ["wasefire-applet-api/api-vendor"]
 board-api-button = ["applet-api-button", "wasefire-board-api/api-button"]
 board-api-clock = ["applet-api-clock", "wasefire-board-api/api-clock"]
 board-api-crypto-aes128-ccm = [
-  "applet-api-crypto-ccm",
   "dep:typenum",
+  "applet-api-crypto-ccm",
   "wasefire-board-api/api-crypto-aes128-ccm",
 ]
 board-api-crypto-aes256-cbc = ["applet-api-crypto-cbc", "wasefire-board-api/api-crypto-aes256-cbc"]
 board-api-crypto-aes256-gcm = [
-  "applet-api-crypto-gcm",
   "dep:typenum",
+  "applet-api-crypto-gcm",
   "wasefire-board-api/api-crypto-aes256-gcm",
 ]
 board-api-crypto-ed25519 = ["applet-api-crypto-ed25519", "wasefire-board-api/api-crypto-ed25519"]
@@ -151,20 +122,20 @@ board-api-crypto-p256-ecdsa = [
   "wasefire-board-api/api-crypto-p256-ecdsa",
 ]
 board-api-crypto-p384 = [
-  "applet-api-crypto-ec",
   "dep:crypto-common",
+  "applet-api-crypto-ec",
   "internal-board-api-crypto-ecc",
   "wasefire-board-api/api-crypto-p384",
 ]
 board-api-crypto-p384-ecdh = [
-  "applet-api-crypto-ecdh",
   "dep:crypto-common",
+  "applet-api-crypto-ecdh",
   "internal-board-api-crypto-ecdh",
   "wasefire-board-api/api-crypto-p384-ecdh",
 ]
 board-api-crypto-p384-ecdsa = [
-  "applet-api-crypto-ecdsa",
   "dep:crypto-common",
+  "applet-api-crypto-ecdsa",
   "internal-board-api-crypto-ecdsa",
   "wasefire-board-api/api-crypto-p384-ecdsa",
 ]
@@ -180,12 +151,12 @@ board-api-fingerprint-sensor = [
   "internal-board-api-fingerprint",
   "wasefire-board-api/api-fingerprint-sensor",
 ]
-board-api-gpio = ["applet-api-gpio", "dep:bytemuck", "wasefire-board-api/api-gpio"]
+board-api-gpio = ["dep:bytemuck", "applet-api-gpio", "wasefire-board-api/api-gpio"]
 board-api-led = ["applet-api-led", "wasefire-board-api/api-led"]
 board-api-rng = ["applet-api-rng", "wasefire-board-api/api-rng"]
 board-api-store = [
-  "applet-api-store",
   "dep:bytemuck",
+  "applet-api-store",
   "wasefire-board-api/api-store",
 ]
 board-api-store-fragment = [
@@ -341,6 +312,35 @@ internal-board-api-fingerprint = []
 internal-board-api-usb = []
 internal-debug = ["dep:bytemuck"]
 internal-hash-context = []
+
+[dependencies]
+bytemuck = { version = "1.25.2", default-features = false, optional = true }
+crypto-common = { version = "0.2.2", default-features = false, optional = true }
+defmt = { version = "1.2.0", default-features = false, optional = true }
+derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
+digest = { version = "0.11.3", default-features = false, features = ["mac"], optional = true }
+typenum = { version = "1.20.1", default-features = false, optional = true }
+wasefire-applet-api = { path = "../api", version = "0.9.1-git", features = ["host"] }
+wasefire-board-api = { path = "../board", version = "0.11.0-git" }
+wasefire-common = { path = "../common", version = "0.1.2-git", optional = true }
+wasefire-error = { path = "../error", version = "0.1.5-git" }
+wasefire-logger = { path = "../logger", version = "0.2.2-git" }
+wasefire-one-of = { path = "../one-of", version = "0.1.3-git" }
+wasefire-protocol = { path = "../protocol", version = "0.5.0-git", features = ["device"] }
+wasefire-slice-cell = { path = "../slice-cell", version = "0.1.2-git", optional = true }
+wasefire-sync = { path = "../sync", version = "0.1.4-git", optional = true }
+
+[dependencies.wasefire-interpreter]
+path = "../interpreter"
+version = "0.5.1-git"
+features = ["toctou"]
+optional = true
+
+[dependencies.wasmtime]
+version = "51.0.0"
+default-features = false
+features = ["async", "runtime"]
+optional = true
 
 [lints]
 clippy.mod_module_files = "warn"

@@ -5,12 +5,12 @@ edition = "2024"
 license = "Apache-2.0"
 publish = false
 
+[features]
+defmt = ["dep:defmt"]
+
 [dependencies]
 defmt = { version = "1.2.0", default-features = false, optional = true }
 wasefire-board-api = { path = "../..", features = ["api-vendor"] }
-
-[features]
-defmt = ["dep:defmt"]
 
 [lints]
 clippy.mod_module_files = "warn"

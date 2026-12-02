@@ -4,14 +4,14 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 
+[features]
+test = ["dep:wasefire-stub", "wasefire/test"]
+
 [dependencies]
 ecdh_vectors = { path = "crates/ecdh_vectors" }
 ecdsa_vectors = { path = "crates/ecdsa_vectors" }
 wasefire = { path = "../../../crates/prelude" }
 wasefire-stub = { path = "../../../crates/stub", optional = true }
-
-[features]
-test = ["dep:wasefire-stub", "wasefire/test"]
 
 [lints]
 clippy.mod_module_files = "warn"
