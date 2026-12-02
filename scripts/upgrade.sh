@@ -73,6 +73,9 @@ for repo in $(get_repos); do
   update_repo $repo
 done
 
+# TODO(https://github.com/killercup/cargo-edit/issues/963): Remove once global-min-publish-age is
+# observed.
+export CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow
 for path in $(git ls-files '*/Cargo.toml'); do
   ./scripts/wrapper.sh cargo upgrade --manifest-path=$path --incompatible=allow
 done
