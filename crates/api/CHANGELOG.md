@@ -2,6 +2,10 @@
 
 ## 0.9.1-git
 
+### Minor
+
+- Implement `defmt::Format` for `Api<Id>` when `defmt` is enabled
+
 ### Patch
 
 - Remove now stable `never_type` attribute

@@ -384,6 +384,7 @@ impl Mod {
         let mut iter = Vec::new();
         let mut id = Vec::new();
         let mut erase = Vec::new();
+        let mut format_arms = Vec::new();
         for item in items {
             match item {
                 Item::Enum(_) => (),
@@ -402,6 +403,8 @@ impl Mod {
                     iter.push(quote!(output.push(wrap(Api::#name_camel(#name::Sig)));));
                     id.push(quote!(#pat(_) => Api::#name_camel(#name::Sig),));
                     erase.push(quote!(#pat(x) => <T as crate::Dispatch>::erase(x),));
+                    let name_camel_str = name_camel.to_string();
+                    format_arms.push(quote!(#pat(_) => defmt::write!(fmt, #name_camel_str),));
                 }
                 Item::Mod(Mod { name, .. }) => {
                     let doc = format!("Selector for [`{name}`]({name}).");
@@ -418,6 +421,8 @@ impl Mod {
                     });
                     id.push(quote!(#pat Api::#name_camel(x.id()),));
                     erase.push(quote!(#pat x.erase(),));
+                    let format_str = format!("{}({{}})", name_camel);
+                    format_arms.push(quote!(#pat defmt::write!(fmt, #format_str, x),));
                 }
             }
         }
@@ -455,6 +460,12 @@ impl Mod {
                 }
                 pub fn erase(self) -> T::Erased {
                     match self { #(#erase)* }
+                }
+            }
+            #[cfg(feature = "defmt")]
+            impl defmt::Format for Api<crate::Id> {
+                fn format(&self, fmt: defmt::Formatter) {
+                    match self { #(#format_arms)* }
                 }
             }
         }

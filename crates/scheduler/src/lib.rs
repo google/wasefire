@@ -290,7 +290,7 @@ impl<B: Board> Scheduler<B> {
         let mut result = 0;
         let erased = SchedulerCallT { scheduler: self, params, result: &mut result };
         let call = api_id.merge(erased);
-        log::debug!("Calling {}", log::Debug2Format(&call.id()));
+        log::debug!("Calling {:?}", call.id());
         call::process(call);
         result as isize
     }
@@ -524,7 +524,7 @@ impl<B: Board> Scheduler<B> {
         let args = call.args.clone();
         let erased = SchedulerCallT { scheduler: self, args };
         let call = api_id.merge(erased);
-        log::debug!("Calling {}", log::Debug2Format(&call.id()));
+        log::debug!("Calling {:?}", call.id());
         call::process(call);
     }
 
@@ -567,7 +567,7 @@ impl<B: Board> Scheduler<B> {
         let args = args.iter().map(|x| x.unwrap_i32()).collect();
         let erased = SchedulerCallT { scheduler: self, args };
         let call = api_id.merge(erased);
-        log::debug!("Calling {}", log::Debug2Format(&call.id()));
+        log::debug!("Calling {:?}", call.id());
         call::process(call);
     }
 

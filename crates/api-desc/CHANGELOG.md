@@ -10,6 +10,7 @@
 
 - Add `store::max_{key,len}()` functions and update `store::insert()` documentation accordingly
 - Specify `#[link(wasm_import_module = "env")]` for extern blocks in `Api::wasm_rust()`
+- Generate `defmt::Format` for `Api<Id>` when the `defmt` feature is enabled
 
 ### Patch
 
