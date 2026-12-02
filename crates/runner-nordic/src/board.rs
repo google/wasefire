@@ -35,7 +35,7 @@ pub mod timer;
 pub mod uart;
 pub mod usb;
 #[cfg(feature = "_vendor")]
-pub mod vendor;
+mod vendor;
 
 impl board::Api for Board {
     fn try_event() -> Option<board::Event<Board>> {

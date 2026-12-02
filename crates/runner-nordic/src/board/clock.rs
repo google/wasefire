@@ -13,7 +13,7 @@
 // limitations under the License.
 
 use nrf52840_hal::Timer;
-use nrf52840_hal::pac::TIMER1;
+use nrf52840_hal::pac::TIMER0;
 use nrf52840_hal::timer::Periodic;
 use wasefire_board_api::Error;
 use wasefire_board_api::clock::Api;
@@ -29,12 +29,12 @@ impl Api for Impl {
 }
 
 pub struct Clock {
-    timer: Timer<TIMER1, Periodic>,
+    timer: Timer<TIMER0, Periodic>,
     base: u64,
 }
 
 impl Clock {
-    pub fn new(timer: TIMER1) -> Self {
+    pub fn new(timer: TIMER0) -> Self {
         let mut timer = Timer::periodic(timer);
         timer.enable_interrupt();
         timer.start((PERIOD - 1) as u32);
