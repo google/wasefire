@@ -19,7 +19,7 @@ use embedded_hal_02::timer::Cancel;
 use nrf52840_hal::Timer;
 #[cfg(not(feature = "uart"))]
 use nrf52840_hal::pac::TIMER4;
-use nrf52840_hal::pac::{TIMER2, TIMER3};
+use nrf52840_hal::pac::{TIMER1, TIMER2, TIMER3};
 use nrf52840_hal::timer::{Instance, OneShot, Periodic};
 use wasefire_board_api::timer::{Api, Command};
 use wasefire_board_api::{Error, Id, Support};
@@ -31,9 +31,9 @@ pub enum Impl {}
 
 impl Support<usize> for Impl {
     #[cfg(feature = "uart")]
-    const SUPPORT: usize = 2;
-    #[cfg(not(feature = "uart"))]
     const SUPPORT: usize = 3;
+    #[cfg(not(feature = "uart"))]
+    const SUPPORT: usize = 4;
 }
 
 impl Api for Impl {
@@ -62,8 +62,11 @@ impl Api for Impl {
 pub struct Timers([ErasedTimer; <Impl as Support<usize>>::SUPPORT]);
 
 impl Timers {
-    pub fn new(t2: TIMER2, t3: TIMER3, #[cfg(not(feature = "uart"))] t4: TIMER4) -> Self {
+    pub fn new(
+        t1: TIMER1, t2: TIMER2, t3: TIMER3, #[cfg(not(feature = "uart"))] t4: TIMER4,
+    ) -> Self {
         Timers([
+            ErasedTimer::new(t1),
             ErasedTimer::new(t2),
             ErasedTimer::new(t3),
             #[cfg(not(feature = "uart"))]

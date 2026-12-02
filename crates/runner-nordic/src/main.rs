@@ -46,10 +46,6 @@ use nrf52840_hal::usbd::{UsbPeripheral, Usbd};
 use panic_abort as _;
 #[cfg(feature = "debug")]
 use panic_probe as _;
-#[cfg(feature = "ble-adv")]
-use rubble::link::MIN_PDU_BUF;
-#[cfg(feature = "ble-adv")]
-use rubble_nrf5x::radio::BleRadio;
 use usb_device::class::UsbClass;
 use usb_device::class_prelude::UsbBusAllocator;
 use usb_device::device::{UsbDevice, UsbDeviceState};
@@ -76,8 +72,6 @@ use crate::board::timer::Timers;
 #[cfg(feature = "uart")]
 use crate::board::uart::Uart;
 use crate::board::usb::Usb;
-#[cfg(feature = "ble-adv")]
-use crate::board::vendor::ble_adv::Ble;
 use crate::board::{Events, button, led};
 use crate::storage::Storage;
 
@@ -106,8 +100,6 @@ struct State {
     serial: Serial<'static, Usb>,
     clock: Clock,
     timers: Timers,
-    #[cfg(feature = "ble-adv")]
-    ble: Ble,
     #[cfg(feature = "aes128-ccm")]
     ccm: Ccm,
     #[cfg(feature = "fpc2534-sensor")]
@@ -187,8 +179,9 @@ fn main() -> ! {
         Gpio::new(port0.p0_30.degrade(), 0, 30),
         Gpio::new(port0.p0_31.degrade(), 0, 31),
     ];
-    let clock = Clock::new(p.TIMER1);
+    let clock = Clock::new(p.TIMER0);
     let timers = Timers::new(
+        p.TIMER1,
         p.TIMER2,
         p.TIMER3,
         #[cfg(not(feature = "uart"))]
@@ -232,15 +225,6 @@ fn main() -> ! {
     let serial = Serial::new(SerialPort::new(usb_bus));
     board::platform::init_serial(&p.FICR);
     let usb_dev = wasefire_board_api::platform::usb_device::<_, Board>(usb_bus);
-    #[cfg(feature = "ble-adv")]
-    let ble = {
-        use alloc::boxed::Box;
-        // TX buffer is mandatory even when we only listen.
-        let ble_tx = Box::leak(Box::new([0; MIN_PDU_BUF]));
-        let ble_rx = Box::leak(Box::new([0; MIN_PDU_BUF]));
-        let radio = BleRadio::new(p.RADIO, &p.FICR, ble_tx, ble_rx);
-        Ble::new(radio, p.TIMER0)
-    };
     let rng = Rng::new(p.RNG);
     #[cfg(feature = "aes128-ccm")]
     let ccm = Ccm::init(p.CCM, p.AAR, DataRate::_1Mbit);
@@ -268,8 +252,6 @@ fn main() -> ! {
         serial,
         clock,
         timers,
-        #[cfg(feature = "ble-adv")]
-        ble,
         #[cfg(feature = "aes128-ccm")]
         ccm,
         #[cfg(feature = "fpc2534-sensor")]
@@ -308,15 +290,12 @@ macro_rules! interrupts {
 
 interrupts! {
     GPIOTE = gpiote(),
-    #[cfg(feature = "ble-adv")]
-    RADIO = radio(),
-    #[cfg(feature = "ble-adv")]
-    TIMER0 = radio_timer(),
-    TIMER1 = clock(),
-    TIMER2 = timer(0),
-    TIMER3 = timer(1),
+    TIMER0 = clock(),
+    TIMER1 = timer(0),
+    TIMER2 = timer(1),
+    TIMER3 = timer(2),
     #[cfg(not(feature = "uart"))]
-    TIMER4 = timer(2),
+    TIMER4 = timer(3),
     #[cfg(feature = "uart")]
     UARTE0_UART0 = uarte(),
     USBD = usbd(),
@@ -344,16 +323,6 @@ fn gpiote() {
             }
         }
     });
-}
-
-#[cfg(feature = "ble-adv")]
-fn radio() {
-    with_state(|state| state.ble.tick(|event| state.events.push(event.into())))
-}
-
-#[cfg(feature = "ble-adv")]
-fn radio_timer() {
-    with_state(|state| state.ble.tick_timer())
 }
 
 fn clock() {
