@@ -14,6 +14,7 @@
 
 /// Errors returned by functions in this crate.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// An argument is invalid.
     Invalid,
@@ -47,6 +48,7 @@ impl From<Error> for wasefire_error::Error {
 pub type Unsupported = ();
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 #[cfg(feature = "debug")]
 pub enum Unsupported {

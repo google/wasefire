@@ -2,6 +2,10 @@
 
 ## 0.5.1-git
 
+### Minor
+
+- Add `defmt` feature to implement `defmt::Format` for `Error`
+
 ### Patch
 
 - Reject host results with the wrong type without losing the pending call

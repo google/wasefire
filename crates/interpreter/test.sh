@@ -32,13 +32,14 @@ test_helper
 
 cargo test --lib --features=debug,toctou
 cargo check --lib --target=thumbv7em-none-eabi
+cargo check --lib --target=thumbv7em-none-eabi --features=defmt
 RUSTFLAGS=--cfg=portable_atomic_unsafe_assume_single_core \
   cargo check --lib --target=riscv32imc-unknown-none-elf
 cargo check --example=hello
 cargo test --test=host_results
 # Run with `-- --test-threads=1 --nocapture` to see unsupported tests.
 cargo test --test=spec --features=debug,toctou,float-types,vector-types
-MIRIFLAGS=-Zmiri-disable-isolation \
-  cargo miri test --test=spec --features=debug,toctou,float-types,vector-types -- start --exact
-MIRIFLAGS=-Zmiri-disable-isolation \
-  cargo miri test --test=spec --features=debug,toctou,float-types,vector-types -- memory_size --exact
+MIRIFLAGS=-Zmiri-disable-isolation cargo miri test --test=spec \
+  --features=debug,toctou,float-types,vector-types -- start --exact
+MIRIFLAGS=-Zmiri-disable-isolation cargo miri test --test=spec \
+  --features=debug,toctou,float-types,vector-types -- memory_size --exact
