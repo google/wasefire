@@ -13,7 +13,7 @@
 
 ### Patch
 
-- Stop using `log::Debug2Format()` when logging USB errors
+- Use `defmt::Format` instead of `log::Debug2Format()` when possible
 - Remove now stable `never_type` attribute
 - Update dependencies
 
