@@ -19,6 +19,9 @@ features = ["full-api", "wasm"]
 host = ["dep:derive-where", "dep:sealed"]
 wasm = []
 
+# Implements defmt::Format for Api and Sig (only relevant with host).
+defmt = ["dep:defmt"]
+
 # API features.
 api-button = ["wasefire-applet-api-macro/api-button"]
 api-clock = ["wasefire-applet-api-macro/api-clock"]
@@ -93,6 +96,7 @@ internal-api-crypto-hash = []
 
 [dependencies]
 bytemuck = { version = "1.25.2", default-features = false, features = ["derive"] }
+defmt = { version = "1.2.0", default-features = false, optional = true }
 sealed = { version = "0.7.0", default-features = false, optional = true }
 wasefire-applet-api-macro = { path = "../api-macro", version = "0.9.1-git" }
 wasefire-error = { path = "../error", version = "0.1.5-git" }

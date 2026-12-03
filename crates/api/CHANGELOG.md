@@ -2,6 +2,10 @@
 
 ## 0.9.1-git
 
+### Minor
+
+- Add `defmt` feature to implement `defmt::Format` for `Api<T>` and `Sig`
+
 ### Patch
 
 - Remove now stable `never_type` attribute

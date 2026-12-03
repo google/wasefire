@@ -280,6 +280,7 @@ impl Fn {
             pub mod #name {
                 #(#[doc = #docs])*
                 #[derive(Debug, Default, Copy, Clone)]
+                #[cfg_attr(feature = "defmt", derive(defmt::Format))]
                 #[repr(C)]
                 pub struct Sig;
 
@@ -430,6 +431,7 @@ impl Mod {
             #(#items)*
             #[doc = #doc]
             #[derive(Debug)]
+            #[cfg_attr(feature = "defmt", derive(defmt::Format))]
             pub enum Api<T: crate::Dispatch> { #(#api)* }
             impl<T: crate::Dispatch> Copy for Api<T> where #(#inner: Copy,)* {}
             impl<T: crate::Dispatch> Clone for Api<T> where #(#inner: Clone,)* {

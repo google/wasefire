@@ -21,6 +21,7 @@ std = ["wasefire-board-api/std"]
 defmt = [
   "dep:defmt",
   "internal-debug",
+  "wasefire-applet-api/defmt",
   "wasefire-board-api/defmt",
   "wasefire-error/defmt",
   "wasefire-interpreter?/defmt",

@@ -24,6 +24,7 @@ test_helper
 
 cargo check --lib --features=full-api,host
 cargo check --lib --target=thumbv7em-none-eabi --features=full-api,host
+cargo check --lib --target=thumbv7em-none-eabi --features=full-api,host,defmt
 cargo check --lib --target=wasm32-unknown-unknown --features=full-api,wasm
 cargo check --lib --target=thumbv7em-none-eabi --features=full-api,wasm,native
 cargo check --example=repr --features=full-api,host
