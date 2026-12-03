@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wasefire WebUI</title>
+    <link rel="stylesheet" href="/wasefire/webui/index-8b68b6ae61d09415.css" integrity="sha384-sluG/xHlEIL66aSLeSf4+8IuthfuuhODVGMlV29RDy6krdDITkZMGFjiR0Gm8UvL"/>
+  <link rel="modulepreload" href="/wasefire/webui/webui-61dc06266746ca71.js" crossorigin="anonymous" integrity="sha384-iO4SPAMiDATHu/LR93qb9GfBeeIxPGCENDWXCDooda+86R0vJ/sCqijT1GNZZ/nT"><link rel="preload" href="/wasefire/webui/webui-8736bd91281da_bg.wasm" crossorigin="anonymous" integrity="sha384-t5xwidIUntG1MNYFjV61WN5/DHH8r667xYAfAbokbfjTTsNzywO23kkdny21/HfN" as="fetch" type="application/wasm"></head>
+  <body>
+<script type="module">
+import init, * as bindings from '/wasefire/webui/webui-61dc06266746ca71.js';
+
+const wasm = await init({ module_or_path: '/wasefire/webui/webui-8736bd91281da_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script></body>
+</html>
