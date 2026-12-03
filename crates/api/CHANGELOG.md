@@ -4,7 +4,7 @@
 
 ### Minor
 
-- Implement `defmt::Format` for `Api<Id>` when `defmt` is enabled
+- Add `defmt` feature to implement `defmt::Format` for `Api<T>` and `Sig`
 
 ### Patch
 

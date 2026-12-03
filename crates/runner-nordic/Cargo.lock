@@ -1466,6 +1466,7 @@ name = "wasefire-applet-api"
 version = "0.9.1-git"
 dependencies = [
  "bytemuck",
+ "defmt 1.2.0",
  "derive-where",
  "sealed",
  "wasefire-applet-api-macro",
