@@ -17,7 +17,13 @@ features = ["full-api", "std"]
 std = ["wasefire-store?/std"]
 
 # Logging features (enable at most one).
-defmt = ["dep:defmt", "usbd-hid?/defmt", "wasefire-error/defmt", "wasefire-logger/defmt"]
+defmt = [
+  "dep:defmt",
+  "usb-device/defmt",
+  "usbd-hid?/defmt",
+  "wasefire-error/defmt",
+  "wasefire-logger/defmt",
+]
 log = ["wasefire-logger/log"]
 
 # API features. DO NOT enable those features if you also depend on the

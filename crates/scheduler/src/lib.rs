@@ -379,7 +379,7 @@ impl<B: Board> Scheduler<B> {
             match self.host_funcs[call.id].descriptor().name {
                 "dp" => (),
                 x => {
-                    log::warn!("init called {} into host", log::Debug2Format(&x));
+                    log::warn!("init called {:?} into host", x);
                     return Ok(applet_trapped(self, Some(x)));
                 }
             }
@@ -436,7 +436,7 @@ impl<B: Board> Scheduler<B> {
             match self.host_funcs[call.index()].descriptor().name {
                 "dp" => (),
                 x => {
-                    log::warn!("init called {} into host", log::Debug2Format(&x));
+                    log::warn!("init called {:?} into host", x);
                     return Ok(applet_trapped(self, Some(x)));
                 }
             }
@@ -615,7 +615,7 @@ impl<B: Board> Scheduler<B> {
             }
             Ok(RunResult::Host) => (),
             Ok(RunResult::Trap) => applet_trapped::<B>(self, None),
-            Err(e) => log::panic!("{}", log::Debug2Format(&e)),
+            Err(e) => log::panic!("{:?}", e),
         }
     }
 
@@ -629,7 +629,7 @@ impl<B: Board> Scheduler<B> {
             }
             Ok(RunAnswer::Host) => (),
             Err(interpreter::Error::Trap) => applet_trapped::<B>(self, None),
-            Err(e) => log::panic!("{}", log::Debug2Format(&e)),
+            Err(e) => log::panic!("{:?}", e),
         }
     }
 }

@@ -101,7 +101,7 @@ impl<'a, T: UsbBus> Serial<'a, T> {
             }
             Err(UsbError::WouldBlock) => Ok(0),
             Err(e) => {
-                log::debug!("{} = read({})", log::Debug2Format(&e), output.len());
+                log::debug!("{:?} = read({})", e, output.len());
                 Err(Error::world(0))
             }
         }
@@ -120,7 +120,7 @@ impl<'a, T: UsbBus> Serial<'a, T> {
             }
             Err(UsbError::WouldBlock) => Ok(0),
             Err(e) => {
-                log::debug!("{} = write({}{:?})", log::Debug2Format(&e), input.len(), input);
+                log::debug!("{:?} = write({}{:?})", e, input.len(), input);
                 Err(Error::world(0))
             }
         }
@@ -139,7 +139,7 @@ impl<'a, T: UsbBus> Serial<'a, T> {
                     continue;
                 }
                 Err(e) => {
-                    log::debug!("{} = flush()", log::Debug2Format(&e));
+                    log::debug!("{:?} = flush()", e);
                     break Err(Error::world(0));
                 }
             }

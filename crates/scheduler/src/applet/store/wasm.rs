@@ -116,7 +116,7 @@ impl AppletMemory for Memory<'_> {
                 Ok(RunResult::Done(_)) => return Err(Trap),
                 Ok(RunResult::Host(_)) => log::panic!("alloc called into host"),
                 Err(Error::Trap) => return Err(Trap),
-                Err(x) => log::panic!("alloc failed with {}", log::Debug2Format(&x)),
+                Err(x) => log::panic!("alloc failed with {:?}", x),
             };
             match result {
                 Val::I32(x) if x != 0 => Ok(x),

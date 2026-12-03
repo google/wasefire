@@ -1291,6 +1291,7 @@ dependencies = [
 name = "wasefire-interpreter"
 version = "0.5.1-git"
 dependencies = [
+ "defmt 1.2.0",
  "derive-where",
  "num_enum",
  "paste",

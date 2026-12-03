@@ -13,6 +13,7 @@
 
 ### Patch
 
+- Use `defmt::Format` instead of `log::Debug2Format()` when possible
 - Remove now stable `never_type` attribute
 - Update dependencies
 
