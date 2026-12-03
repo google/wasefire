@@ -4,7 +4,7 @@
 
 ### Minor
 
-- Implement `defmt::Format` for `Error` when `defmt` is enabled
+- Add `defmt` feature to implement `defmt::Format` for `Error`
 
 ### Patch
 

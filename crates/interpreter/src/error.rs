@@ -13,8 +13,8 @@
 // limitations under the License.
 
 /// Errors returned by functions in this crate.
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
     /// An argument is invalid.
     Invalid,
@@ -47,8 +47,8 @@ impl From<Error> for wasefire_error::Error {
 #[cfg(not(feature = "debug"))]
 pub type Unsupported = ();
 
-#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 #[cfg(feature = "debug")]
 pub enum Unsupported {

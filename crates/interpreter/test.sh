@@ -39,7 +39,7 @@ cargo check --example=hello
 cargo test --test=host_results
 # Run with `-- --test-threads=1 --nocapture` to see unsupported tests.
 cargo test --test=spec --features=debug,toctou,float-types,vector-types
-MIRIFLAGS=-Zmiri-disable-isolation \
-  cargo miri test --test=spec --features=debug,toctou,float-types,vector-types -- start --exact
-MIRIFLAGS=-Zmiri-disable-isolation \
-  cargo miri test --test=spec --features=debug,toctou,float-types,vector-types -- memory_size --exact
+MIRIFLAGS=-Zmiri-disable-isolation cargo miri test --test=spec \
+  --features=debug,toctou,float-types,vector-types -- start --exact
+MIRIFLAGS=-Zmiri-disable-isolation cargo miri test --test=spec \
+  --features=debug,toctou,float-types,vector-types -- memory_size --exact

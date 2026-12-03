@@ -13,6 +13,8 @@ publish = true
 [features]
 # Enable debugging features (only works for targets with std).
 debug = []
+# Implements defmt::Format on appropriate types.
+defmt = ["dep:defmt"]
 # Enable support for specific types.
 float-types = ["dep:libm"]
 # Use safe operations when time-of-use and time-of-check differ.
