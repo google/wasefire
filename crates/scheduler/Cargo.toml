@@ -23,6 +23,7 @@ defmt = [
   "internal-debug",
   "wasefire-board-api/defmt",
   "wasefire-error/defmt",
+  "wasefire-interpreter?/defmt",
   "wasefire-logger/defmt",
 ]
 log = ["internal-debug", "wasefire-board-api/log", "wasefire-logger/log"]

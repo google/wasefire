@@ -13,6 +13,8 @@ publish = true
 [features]
 # Enable debugging features (only works for targets with std).
 debug = []
+# Implements defmt::Format on appropriate types.
+defmt = ["dep:defmt"]
 # Enable support for specific types.
 float-types = ["dep:libm"]
 # Use safe operations when time-of-use and time-of-check differ.
@@ -20,6 +22,7 @@ toctou = []
 vector-types = []
 
 [dependencies]
+defmt = { version = "1.2.0", default-features = false, optional = true }
 derive-where = { version = "1.7.0", default-features = false, features = ["nightly"] }
 libm = { version = "0.2.16", default-features = false, optional = true }
 num_enum = { version = "0.7.6", default-features = false }
