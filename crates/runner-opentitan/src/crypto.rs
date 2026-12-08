@@ -24,6 +24,7 @@ pub mod ed25519;
 pub mod hash;
 pub mod hmac;
 pub mod p256;
+pub mod p384;
 
 pub fn init() {
     let security_level = common::SecurityLevel::Low;

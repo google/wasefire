@@ -31,9 +31,28 @@ impl crypto::Api for Impl {
     #[cfg(feature = "software-ed25519")]
     type Ed25519 = crypto::SoftwareEd25519<crypto::CryptoRng<super::Board>>;
     type HmacSha256 = hmac::HmacSha256;
-    type P256Ecdh = ecdh::Impl;
-    type P256Ecdsa = ecdsa::Impl;
+    type P256Ecdh = ecdh::P256;
+    type P256Ecdsa = ecdsa::P256;
+    type P384Ecdh = ecdh::P384;
+    type P384Ecdsa = ecdsa::P384;
     type Sha256 = hmac::Sha256;
+    type Sha384 = hmac::Sha384;
+}
+
+/// Marker trait for `[u32; N]` arrays.
+///
+/// # Safety
+///
+/// Implementors must have alignment 4.
+pub unsafe trait Words: bytemuck::Pod + AsRef<[u32]> + AsMut<[u32]> {
+    const ZERO: Self;
+}
+
+// SAFETY: `[u32; N]` has alignment 4.
+unsafe impl<const N: usize> Words for [u32; N]
+where [u32; N]: bytemuck::Pod
+{
+    const ZERO: Self = [0; N];
 }
 
 fn try_from_bytes<T: bytemuck::Pod>(bytes: &[u8]) -> Result<&T, Error> {

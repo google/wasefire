@@ -28,7 +28,14 @@ software-crypto-p256-ecdsa = [
   "software-crypto-sha256",
   "wasefire-scheduler/software-crypto-p256-ecdsa",
 ]
+software-crypto-p384 = ["software-crypto-sha384", "wasefire-scheduler/software-crypto-p384"]
+software-crypto-p384-ecdh = ["_crypto", "wasefire-scheduler/software-crypto-p384-ecdh"]
+software-crypto-p384-ecdsa = [
+  "software-crypto-sha384",
+  "wasefire-scheduler/software-crypto-p384-ecdsa",
+]
 software-crypto-sha256 = ["_crypto", "wasefire-scheduler/software-crypto-sha256"]
+software-crypto-sha384 = ["_crypto", "wasefire-scheduler/software-crypto-sha384"]
 
 # Exactly one is enabled by xtask.
 board-devkit = ["header/board-devkit"]
@@ -67,7 +74,11 @@ _software-crypto = [
   "software-crypto-p256",
   "software-crypto-p256-ecdh",
   "software-crypto-p256-ecdsa",
+  "software-crypto-p384",
+  "software-crypto-p384-ecdh",
+  "software-crypto-p384-ecdsa",
   "software-crypto-sha256",
+  "software-crypto-sha384",
 ]
 _usb = []
 _vendor = ["wasefire-scheduler/board-api-vendor"]
