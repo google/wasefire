@@ -12,34 +12,65 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use core::marker::PhantomData;
+
+use crypto_common::array::ArraySize;
 use crypto_common::{BlockSizeUser, KeySizeUser};
 use digest::{FixedOutput, HashMarker, Key, KeyInit, MacMarker, Output, OutputSizeUser, Update};
 use wasefire_board_api::Supported;
 use wasefire_board_api::crypto::{GlobalError, WithError};
 use wasefire_error::Error;
 
+use crate::board::crypto::Words;
 use crate::crypto::common::{HashMode, HmacKeyMode, KeyConfig, KeyMode, OwnedBlindedKey};
 use crate::crypto::{hash, hmac};
 
-pub struct Sha256(Option<hash::Context>);
+pub type Sha256 = Sha<Mode256>;
+pub type Sha384 = Sha<Mode384>;
 
-impl Supported for Sha256 {}
+pub struct Sha<M>(Option<hash::Context>, PhantomData<M>);
 
-impl Default for Sha256 {
+pub enum Mode256 {}
+pub enum Mode384 {}
+
+pub trait ShaMode: Send {
+    const MODE: HashMode;
+    type BlockSize: ArraySize;
+    type OutputSize: ArraySize;
+    type Digest: Words;
+}
+
+impl ShaMode for Mode256 {
+    const MODE: HashMode = HashMode::Sha256;
+    type BlockSize = typenum::U64;
+    type OutputSize = typenum::U32;
+    type Digest = [u32; 8];
+}
+
+impl ShaMode for Mode384 {
+    const MODE: HashMode = HashMode::Sha384;
+    type BlockSize = typenum::U128;
+    type OutputSize = typenum::U48;
+    type Digest = [u32; 12];
+}
+
+impl<M> Supported for Sha<M> {}
+
+impl<M: ShaMode> Default for Sha<M> {
     fn default() -> Self {
-        Sha256(ERROR.record(hash::Context::init(HashMode::Sha256)))
+        Sha(ERROR.record(hash::Context::init(M::MODE)), PhantomData)
     }
 }
 
-impl BlockSizeUser for Sha256 {
-    type BlockSize = typenum::U64;
+impl<M: ShaMode> BlockSizeUser for Sha<M> {
+    type BlockSize = M::BlockSize;
 }
 
-impl OutputSizeUser for Sha256 {
-    type OutputSize = typenum::U32;
+impl<M: ShaMode> OutputSizeUser for Sha<M> {
+    type OutputSize = M::OutputSize;
 }
 
-impl Update for Sha256 {
+impl<M> Update for Sha<M> {
     fn update(&mut self, data: &[u8]) {
         if let Some(hash) = &mut self.0 {
             // TODO(https://github.com/rust-lang/rust-clippy/issues/13371): Remove when fixed.
@@ -52,20 +83,20 @@ impl Update for Sha256 {
     }
 }
 
-impl FixedOutput for Sha256 {
+impl<M: ShaMode> FixedOutput for Sha<M> {
     fn finalize_into(self, out: &mut Output<Self>) {
         if let Some(hash) = self.0 {
-            let mut digest = [0; 8];
-            if ERROR.record(hash.finalize(&mut digest)) == Some(()) {
+            let mut digest = M::Digest::ZERO;
+            if ERROR.record(hash.finalize(digest.as_mut())) == Some(()) {
                 out.copy_from_slice(bytemuck::bytes_of(&digest));
             }
         }
     }
 }
 
-impl HashMarker for Sha256 {}
+impl<M> HashMarker for Sha<M> {}
 
-impl WithError for Sha256 {
+impl<M> WithError for Sha<M> {
     fn with_error<T>(operation: impl FnOnce() -> T) -> Result<T, Error> {
         ERROR.with(operation)
     }

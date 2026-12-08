@@ -26,6 +26,7 @@ use crate::hardened_bool;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum HashMode {
     Sha256 = 0x69b,
+    Sha384 = 0x7ae,
 }
 
 impl HashMode {
@@ -141,16 +142,6 @@ impl KeyMode {
             KeyMode::Hmac(x) => x.key_length(),
         }
     }
-
-    fn keyblob_length(self) -> usize {
-        let mut key_length = self.key_length(false);
-        #[allow(clippy::single_match)]
-        match self {
-            KeyMode::Ecc(_) => key_length += 8,
-            _ => (),
-        }
-        2 * key_length
-    }
 }
 
 // otcrypto_key_type_t
@@ -207,7 +198,9 @@ impl HmacKeyMode {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum EccKeyMode {
     EcdhP256 = 0x5fc,
+    EcdhP384 = 0x1c7,
     EcdsaP256 = 0x31e,
+    EcdsaP384 = 0x695,
     #[cfg(feature = "ed25519")]
     Ed25519 = 0x663,
 }
@@ -219,8 +212,8 @@ impl EccKeyMode {
 
     fn key_length(self, public: bool) -> usize {
         match self {
-            EccKeyMode::EcdhP256 => 32 * (1 + public as usize),
-            EccKeyMode::EcdsaP256 => 32 * (1 + public as usize),
+            EccKeyMode::EcdhP256 | EccKeyMode::EcdsaP256 => 32 * (1 + public as usize),
+            EccKeyMode::EcdhP384 | EccKeyMode::EcdsaP384 => 48 * (1 + public as usize),
             #[cfg(feature = "ed25519")]
             EccKeyMode::Ed25519 => 32,
         }
@@ -240,14 +233,28 @@ pub struct KeyConfig {
 
 impl KeyConfig {
     pub fn new(key_mode: KeyMode) -> Self {
+        Self::new_with_length(key_mode, key_mode.key_length(false))
+    }
+
+    pub fn new_with_length(key_mode: KeyMode, key_length: usize) -> Self {
         KeyConfig {
             version: 0x7f4, // Version 1
             key_mode: key_mode.to_c(),
-            key_length: key_mode.key_length(false),
+            key_length,
             hw_backed: hardened_bool::FALSE,
             exportable: hardened_bool::TRUE,
             security_level: SecurityLevel::Low.to_c(),
         }
+    }
+
+    fn keyblob_length(&self) -> Result<usize, Error> {
+        Error::user(Code::InvalidLength)
+            .check(self.key_length > 0 && self.key_length.is_multiple_of(4))?;
+        let mut key_length = self.key_length;
+        if self.key_mode >> 16 == KeyType::Ecc.to_c() {
+            key_length = key_length.checked_add(8).ok_or(Error::user(Code::InvalidLength))?;
+        }
+        key_length.checked_mul(2).ok_or(Error::user(Code::InvalidLength))
     }
 }
 
@@ -325,6 +332,7 @@ impl OwnedUnblindedKey {
     pub fn new(key_mode: KeyMode) -> Result<Self, Error> {
         let key_length = key_mode.key_length(true);
         let key = unsafe { alloc(UnblindedKey::layout(key_length)?) as *mut u32 };
+        Error::world(Code::NotEnough).check(!key.is_null())?;
         Ok(OwnedUnblindedKey(UnblindedKey {
             key_mode: key_mode.to_c(),
             key_length,
@@ -349,7 +357,7 @@ impl BlindedKey {
     // Safety: The input must outlive the output. The output must not be mutated.
     pub unsafe fn new(key_mode: KeyMode, keyblob: &[u32], checksum: u32) -> Result<Self, Error> {
         let config = KeyConfig::new(key_mode);
-        let keyblob_length = key_mode.keyblob_length();
+        let keyblob_length = config.keyblob_length()?;
         Error::user(Code::InvalidLength).check(4 * keyblob.len() == keyblob_length)?;
         Ok(BlindedKey { config, keyblob_length, keyblob: keyblob.as_ptr() as *mut u32, checksum })
     }
@@ -364,6 +372,8 @@ impl BlindedKey {
     }
 
     fn layout(keyblob_length: usize) -> Result<Layout, Error> {
+        Error::user(Code::InvalidLength)
+            .check(keyblob_length > 0 && keyblob_length.is_multiple_of(4))?;
         Layout::from_size_align(keyblob_length, 4).map_err(|_| Error::user(Code::InvalidArgument))
     }
 }
@@ -381,9 +391,13 @@ impl Drop for OwnedBlindedKey {
 
 impl OwnedBlindedKey {
     pub fn new(key_mode: KeyMode) -> Result<Self, Error> {
-        let config = KeyConfig::new(key_mode);
-        let keyblob_length = key_mode.keyblob_length();
+        Self::new_config(KeyConfig::new(key_mode))
+    }
+
+    pub fn new_config(config: KeyConfig) -> Result<Self, Error> {
+        let keyblob_length = config.keyblob_length()?;
         let keyblob = unsafe { alloc(BlindedKey::layout(keyblob_length)?) as *mut u32 };
+        Error::world(Code::NotEnough).check(!keyblob.is_null())?;
         Ok(OwnedBlindedKey(BlindedKey { config, keyblob_length, keyblob, checksum: 0 }))
     }
 
@@ -392,10 +406,11 @@ impl OwnedBlindedKey {
     ) -> Result<Self, Error> {
         let keyblob_length = 4 * (share0.len + share1.len);
         let keyblob = unsafe { alloc(BlindedKey::layout(keyblob_length)?) as *mut u32 };
-        let mut key = BlindedKey { config, keyblob_length, keyblob, checksum: 0 };
-        let status = unsafe { otcrypto_import_blinded_key(&share0, &share1, &mut key) };
+        Error::world(Code::NotEnough).check(!keyblob.is_null())?;
+        let mut key = OwnedBlindedKey(BlindedKey { config, keyblob_length, keyblob, checksum: 0 });
+        let status = unsafe { otcrypto_import_blinded_key(&share0, &share1, &mut key.0) };
         unwrap_status(status)?;
-        Ok(OwnedBlindedKey(key))
+        Ok(key)
     }
 }
 

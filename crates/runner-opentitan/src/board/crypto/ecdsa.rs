@@ -18,67 +18,126 @@ use wasefire_board_api::Supported;
 use wasefire_board_api::crypto::ecdsa::Api;
 use wasefire_error::{Code, Error};
 
-use crate::board::crypto::{memshred, try_from_bytes, try_from_bytes_mut};
-use crate::crypto::common::{BlindedKey, EccKeyMode, KeyMode, UnblindedKey};
-use crate::crypto::p256;
+use crate::board::crypto::{Words, memshred, try_from_bytes, try_from_bytes_mut};
+use crate::crypto::common::{
+    BlindedKey, EccKeyMode, KeyMode, OwnedBlindedKey, OwnedUnblindedKey, UnblindedKey,
+};
+use crate::crypto::{p256, p384};
 
-pub enum Impl {}
+pub type P256 = Impl<P256Curve>;
+pub type P384 = Impl<P384Curve>;
 
-impl Supported for Impl {}
+pub struct Impl<C> {
+    _never: !,
+    _curve: C,
+}
 
-impl Api<32> for Impl {
-    const PRIVATE: Layout = Layout::new::<Private>();
-    const PUBLIC: Layout = Layout::new::<Public>();
+pub enum P256Curve {}
+pub enum P384Curve {}
+
+pub trait Curve<const N: usize>: Send {
+    const MODE: EccKeyMode;
+    type Digest: Words;
+    type Key: Words;
+    type Keyblob: Words;
+    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error>;
+    fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error>;
+    fn verify(public: &UnblindedKey, digest: &[u32], signature: &[u32]) -> Result<bool, Error>;
+}
+
+impl Curve<32> for P256Curve {
+    const MODE: EccKeyMode = EccKeyMode::EcdsaP256;
+    type Digest = [u32; 8];
+    type Key = [u32; 16];
+    type Keyblob = [u32; 20];
+
+    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+        p256::ecdsa_keygen()
+    }
+
+    fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error> {
+        p256::ecdsa_sign(private, digest, signature)
+    }
+
+    fn verify(public: &UnblindedKey, digest: &[u32], signature: &[u32]) -> Result<bool, Error> {
+        p256::ecdsa_verify(public, digest, signature)
+    }
+}
+
+impl Curve<48> for P384Curve {
+    const MODE: EccKeyMode = EccKeyMode::EcdsaP384;
+    type Digest = [u32; 12];
+    type Key = [u32; 24];
+    type Keyblob = [u32; 28];
+
+    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+        p384::ecdsa_keygen()
+    }
+
+    fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error> {
+        p384::ecdsa_sign(private, digest, signature)
+    }
+
+    fn verify(public: &UnblindedKey, digest: &[u32], signature: &[u32]) -> Result<bool, Error> {
+        p384::ecdsa_verify(public, digest, signature)
+    }
+}
+
+impl<C> Supported for Impl<C> {}
+
+impl<C: Curve<N>, const N: usize> Api<N> for Impl<C> {
+    const PRIVATE: Layout = Layout::new::<Private<C::Keyblob, C::Key>>();
+    const PUBLIC: Layout = Layout::new::<Public<C::Key>>();
     // TODO: We should use key wrapping once we figure out which key encryption key to use.
-    const WRAPPED: usize = core::mem::size_of::<Private>();
+    const WRAPPED: usize = core::mem::size_of::<Private<C::Keyblob, C::Key>>();
 
     fn generate(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private>(private)?;
-        let (privkey, pubkey) = p256::ecdsa_keygen()?;
-        private.keyblob.copy_from_slice(privkey.0.keyblob());
+        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
+        let (privkey, pubkey) = C::keygen()?;
+        private.keyblob.as_mut().copy_from_slice(privkey.0.keyblob());
         private.checksum = privkey.0.checksum;
-        private.public.key.copy_from_slice(pubkey.0.key());
+        private.public.key.as_mut().copy_from_slice(pubkey.0.key());
         private.public.checksum = pubkey.0.checksum;
         Ok(())
     }
 
     fn public(private: &[u8], public: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes::<Private>(private)?;
-        let public = try_from_bytes_mut::<Public>(public)?;
+        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let public = try_from_bytes_mut::<Public<C::Key>>(public)?;
         *public = private.public;
         Ok(())
     }
 
     fn sign(
-        private: &[u8], digest: &[u8; 32], r: &mut [u8; 32], s: &mut [u8; 32],
+        private: &[u8], digest: &[u8; N], r: &mut [u8; N], s: &mut [u8; N],
     ) -> Result<(), Error> {
-        let private = try_from_bytes::<Private>(private)?;
-        let digest = align_digest(digest);
-        let mut signature = [0; 16];
-        let private = unsafe { private.borrow() }?;
-        p256::ecdsa_sign(&private, &digest, &mut signature)?;
+        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let digest = align_digest::<C::Digest>(digest);
+        let mut signature = C::Key::ZERO;
+        let private = unsafe { private.borrow(C::MODE) }?;
+        C::sign(&private, digest.as_ref(), signature.as_mut())?;
         let signature = bytemuck::bytes_of_mut(&mut signature);
         signature.reverse();
-        s.copy_from_slice(&signature[.. 32]);
-        r.copy_from_slice(&signature[32 ..]);
+        s.copy_from_slice(&signature[.. N]);
+        r.copy_from_slice(&signature[N ..]);
         Ok(())
     }
 
-    fn verify(public: &[u8], digest: &[u8; 32], r: &[u8; 32], s: &[u8; 32]) -> Result<bool, Error> {
-        let public = try_from_bytes::<Public>(public)?;
-        let digest = align_digest(digest);
-        let mut signature = [0; 16];
+    fn verify(public: &[u8], digest: &[u8; N], r: &[u8; N], s: &[u8; N]) -> Result<bool, Error> {
+        let public = try_from_bytes::<Public<C::Key>>(public)?;
+        let digest = align_digest::<C::Digest>(digest);
+        let mut signature = C::Key::ZERO;
         let sig = bytemuck::bytes_of_mut(&mut signature);
-        sig[.. 32].copy_from_slice(s);
-        sig[32 ..].copy_from_slice(r);
+        sig[.. N].copy_from_slice(s);
+        sig[N ..].copy_from_slice(r);
         sig.reverse();
-        let public = unsafe { public.borrow() }?;
-        p256::ecdsa_verify(&public, &digest, &signature)
+        let public = unsafe { public.borrow(C::MODE) }?;
+        C::verify(&public, digest.as_ref(), signature.as_ref())
     }
 
     fn drop_private(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private>(private)?;
-        memshred(&mut private.keyblob);
+        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
+        memshred(private.keyblob.as_mut());
         Ok(())
     }
 
@@ -98,59 +157,65 @@ impl Api<32> for Impl {
         Ok(())
     }
 
-    fn export_public(public: &[u8], x: &mut [u8; 32], y: &mut [u8; 32]) -> Result<(), Error> {
-        let public = try_from_bytes::<Public>(public)?;
+    fn export_public(public: &[u8], x: &mut [u8; N], y: &mut [u8; N]) -> Result<(), Error> {
+        let public = try_from_bytes::<Public<C::Key>>(public)?;
         let key = bytemuck::bytes_of(&public.key);
-        x.copy_from_slice(&key[.. 32]);
-        y.copy_from_slice(&key[32 ..]);
+        x.copy_from_slice(&key[.. N]);
+        y.copy_from_slice(&key[N ..]);
         x.reverse();
         y.reverse();
         Ok(())
     }
 
-    fn import_public(x: &[u8; 32], y: &[u8; 32], public: &mut [u8]) -> Result<(), Error> {
-        let public = try_from_bytes_mut::<Public>(public)?;
+    fn import_public(x: &[u8; N], y: &[u8; N], public: &mut [u8]) -> Result<(), Error> {
+        let public = try_from_bytes_mut::<Public<C::Key>>(public)?;
         let key = bytemuck::bytes_of_mut(&mut public.key);
-        key[.. 32].copy_from_slice(y);
-        key[32 ..].copy_from_slice(x);
+        key[.. N].copy_from_slice(y);
+        key[N ..].copy_from_slice(x);
         key.reverse();
-        public.checksum = unsafe { public.borrow()? }.checksum();
+        public.checksum = unsafe { public.borrow(C::MODE)? }.checksum();
         Ok(())
     }
 }
 
-#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Clone, Copy)]
 #[repr(C)]
-struct Public {
-    key: [u32; 16],
+struct Public<K> {
+    key: K,
     checksum: u32,
 }
 
-#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+// SAFETY: Public<K> is #[repr(C)] with K: Words (Pod, align 4) and u32.
+unsafe impl<K: Words> bytemuck::Zeroable for Public<K> {}
+unsafe impl<K: Words> bytemuck::Pod for Public<K> {}
+
+#[derive(Clone, Copy)]
 #[repr(C)]
-struct Private {
-    keyblob: [u32; 20],
+struct Private<B, K> {
+    keyblob: B,
     checksum: u32,
     // TODO: Remove once cryptolib provides a function to recover the public key of a private key.
-    public: Public,
+    public: Public<K>,
 }
 
-impl Public {
-    unsafe fn borrow(&self) -> Result<UnblindedKey, Error> {
-        unsafe { UnblindedKey::new(KeyMode::Ecc(EccKeyMode::EcdsaP256), &self.key, self.checksum) }
+// SAFETY: Private<B, K> is #[repr(C)] with B: Words (Pod, align 4), u32, and Public<K>.
+unsafe impl<B: Words, K: Words> bytemuck::Zeroable for Private<B, K> {}
+unsafe impl<B: Words, K: Words> bytemuck::Pod for Private<B, K> {}
+
+impl<K: Words> Public<K> {
+    unsafe fn borrow(&self, mode: EccKeyMode) -> Result<UnblindedKey, Error> {
+        unsafe { UnblindedKey::new(KeyMode::Ecc(mode), self.key.as_ref(), self.checksum) }
     }
 }
 
-impl Private {
-    unsafe fn borrow(&self) -> Result<BlindedKey, Error> {
-        unsafe {
-            BlindedKey::new(KeyMode::Ecc(EccKeyMode::EcdsaP256), &self.keyblob, self.checksum)
-        }
+impl<B: Words, K: Words> Private<B, K> {
+    unsafe fn borrow(&self, mode: EccKeyMode) -> Result<BlindedKey, Error> {
+        unsafe { BlindedKey::new(KeyMode::Ecc(mode), self.keyblob.as_ref(), self.checksum) }
     }
 }
 
-fn align_digest(input: &[u8; 32]) -> [u32; 8] {
-    let mut output = [0; 8];
+fn align_digest<D: Words>(input: &[u8]) -> D {
+    let mut output = D::ZERO;
     bytemuck::bytes_of_mut(&mut output).copy_from_slice(input);
     output
 }

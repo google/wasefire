@@ -34,6 +34,14 @@ impl crypto::Api for Impl {
     type P256Ecdh = crypto::SoftwareP256Ecdh<crypto::CryptoRng<crate::Board>>;
     #[cfg(feature = "software-crypto-p256-ecdsa")]
     type P256Ecdsa = crypto::SoftwareP256Ecdsa<crypto::CryptoRng<crate::Board>>;
+    #[cfg(feature = "software-crypto-p384")]
+    type P384 = crypto::SoftwareP384<Self>;
+    #[cfg(feature = "software-crypto-p384-ecdh")]
+    type P384Ecdh = crypto::SoftwareP384Ecdh<crypto::CryptoRng<crate::Board>>;
+    #[cfg(feature = "software-crypto-p384-ecdsa")]
+    type P384Ecdsa = crypto::SoftwareP384Ecdsa<crypto::CryptoRng<crate::Board>>;
     #[cfg(feature = "software-crypto-sha256")]
     type Sha256 = crypto::SoftwareSha256;
+    #[cfg(feature = "software-crypto-sha384")]
+    type Sha384 = crypto::SoftwareSha384;
 }

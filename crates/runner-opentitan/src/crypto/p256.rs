@@ -12,14 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// sw/device/lib/crypto/include/aes.h
+// sw/device/lib/crypto/include/ecc_p256.h
 
 use wasefire_error::Error;
 
-use super::common::EccKeyMode;
 use crate::crypto::common::{
-    BlindedKey, ConstWord32Buf, HashDigest, HashMode, KeyMode, OwnedBlindedKey, OwnedUnblindedKey,
-    UnblindedKey, Word32Buf,
+    BlindedKey, ConstWord32Buf, EccKeyMode, HashDigest, HashMode, KeyConfig, KeyMode,
+    OwnedBlindedKey, OwnedUnblindedKey, UnblindedKey, Word32Buf,
 };
 use crate::error::unwrap_status;
 use crate::hardened_bool;
@@ -53,7 +52,7 @@ pub fn ecdsa_verify(
     };
     let mut result = 0i32;
     unwrap_status(unsafe {
-        otcrypto_ecdsa_p256_verify(public, digest, &mut signature.into(), &mut result)
+        otcrypto_ecdsa_p256_verify(public, digest, &signature.into(), &mut result)
     })?;
     Ok(result == hardened_bool::TRUE)
 }
@@ -66,9 +65,9 @@ pub fn ecdh_keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
 }
 
 pub fn ecdh(
-    private: &BlindedKey, public: &UnblindedKey, key_mode: KeyMode,
+    private: &BlindedKey, public: &UnblindedKey, config: KeyConfig,
 ) -> Result<OwnedBlindedKey, Error> {
-    let mut shared = OwnedBlindedKey::new(key_mode)?;
+    let mut shared = OwnedBlindedKey::new_config(config)?;
     unwrap_status(unsafe { otcrypto_ecdh_p256(private, public, &mut shared.0) })?;
     Ok(shared)
 }
@@ -79,7 +78,7 @@ unsafe extern "C" {
         private: *const BlindedKey, digest: HashDigest, signature: *mut Word32Buf,
     ) -> i32;
     fn otcrypto_ecdsa_p256_verify(
-        public: *const UnblindedKey, digest: HashDigest, signature: *mut ConstWord32Buf,
+        public: *const UnblindedKey, digest: HashDigest, signature: *const ConstWord32Buf,
         result: *mut i32,
     ) -> i32;
     fn otcrypto_ecdh_p256_keygen(private: *mut BlindedKey, public: *mut UnblindedKey) -> i32;
