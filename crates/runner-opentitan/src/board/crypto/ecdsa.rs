@@ -16,9 +16,11 @@ use core::alloc::Layout;
 
 use wasefire_board_api::Supported;
 use wasefire_board_api::crypto::ecdsa::Api;
-use wasefire_error::{Code, Error};
+use wasefire_error::Error;
 
-use crate::board::crypto::{Words, memshred, try_from_bytes, try_from_bytes_mut};
+use crate::board::crypto::{
+    Words, memshred, try_from_bytes, try_from_bytes_mut, unwrap_key, wrap_key, wrapped_size,
+};
 use crate::crypto::common::{
     BlindedKey, EccKeyMode, KeyMode, OwnedBlindedKey, OwnedUnblindedKey, UnblindedKey,
 };
@@ -40,7 +42,8 @@ pub trait Curve<const N: usize>: Send {
     type Digest: Words;
     type Key: Words;
     type Keyblob: Words;
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error>;
+    fn keygen() -> Result<OwnedBlindedKey, Error>;
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error>;
     fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error>;
     fn verify(public: &UnblindedKey, digest: &[u32], signature: &[u32]) -> Result<bool, Error>;
 }
@@ -51,8 +54,12 @@ impl Curve<32> for P256Curve {
     type Key = [u32; 16];
     type Keyblob = [u32; 20];
 
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+    fn keygen() -> Result<OwnedBlindedKey, Error> {
         p256::ecdsa_keygen()
+    }
+
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+        p256::ecdsa_public(private)
     }
 
     fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error> {
@@ -70,8 +77,12 @@ impl Curve<48> for P384Curve {
     type Key = [u32; 24];
     type Keyblob = [u32; 28];
 
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+    fn keygen() -> Result<OwnedBlindedKey, Error> {
         p384::ecdsa_keygen()
+    }
+
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+        p384::ecdsa_public(private)
     }
 
     fn sign(private: &BlindedKey, digest: &[u32], signature: &mut [u32]) -> Result<(), Error> {
@@ -86,32 +97,31 @@ impl Curve<48> for P384Curve {
 impl<C> Supported for Impl<C> {}
 
 impl<C: Curve<N>, const N: usize> Api<N> for Impl<C> {
-    const PRIVATE: Layout = Layout::new::<Private<C::Keyblob, C::Key>>();
+    const PRIVATE: Layout = Layout::new::<Private<C::Keyblob>>();
     const PUBLIC: Layout = Layout::new::<Public<C::Key>>();
-    // TODO: We should use key wrapping once we figure out which key encryption key to use.
-    const WRAPPED: usize = core::mem::size_of::<Private<C::Keyblob, C::Key>>();
+    const WRAPPED: usize = wrapped_size::<C::Keyblob>();
 
     fn generate(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
-        let (privkey, pubkey) = C::keygen()?;
+        let private = try_from_bytes_mut::<Private<C::Keyblob>>(private)?;
+        let privkey = C::keygen()?;
         private.keyblob.as_mut().copy_from_slice(privkey.0.keyblob());
         private.checksum = privkey.0.checksum;
-        private.public.key.as_mut().copy_from_slice(pubkey.0.key());
-        private.public.checksum = pubkey.0.checksum;
         Ok(())
     }
 
     fn public(private: &[u8], public: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes::<Private<C::Keyblob>>(private)?;
         let public = try_from_bytes_mut::<Public<C::Key>>(public)?;
-        *public = private.public;
+        let pubkey = C::public(&unsafe { private.borrow(C::MODE)? })?;
+        public.key.as_mut().copy_from_slice(pubkey.0.key());
+        public.checksum = pubkey.0.checksum;
         Ok(())
     }
 
     fn sign(
         private: &[u8], digest: &[u8; N], r: &mut [u8; N], s: &mut [u8; N],
     ) -> Result<(), Error> {
-        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes::<Private<C::Keyblob>>(private)?;
         let digest = align_digest::<C::Digest>(digest);
         let mut signature = C::Key::ZERO;
         let private = unsafe { private.borrow(C::MODE) }?;
@@ -136,24 +146,20 @@ impl<C: Curve<N>, const N: usize> Api<N> for Impl<C> {
     }
 
     fn drop_private(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes_mut::<Private<C::Keyblob>>(private)?;
         memshred(private.keyblob.as_mut());
         Ok(())
     }
 
     fn export_private(private: &[u8], wrapped: &mut [u8]) -> Result<(), Error> {
-        if private.len() != wrapped.len() {
-            return Err(Error::user(Code::InvalidLength));
-        }
-        wrapped.copy_from_slice(private);
-        Ok(())
+        let private = try_from_bytes::<Private<C::Keyblob>>(private)?;
+        let private = unsafe { private.borrow(C::MODE) }?;
+        wrap_key::<C::Keyblob>(&private, wrapped)
     }
 
     fn import_private(wrapped: &[u8], private: &mut [u8]) -> Result<(), Error> {
-        if private.len() != wrapped.len() {
-            return Err(Error::user(Code::InvalidLength));
-        }
-        private.copy_from_slice(wrapped);
+        let private = try_from_bytes_mut::<Private<C::Keyblob>>(private)?;
+        private.checksum = unwrap_key(KeyMode::Ecc(C::MODE), wrapped, &mut private.keyblob)?;
         Ok(())
     }
 
@@ -191,16 +197,14 @@ unsafe impl<K: Words> bytemuck::Pod for Public<K> {}
 
 #[derive(Clone, Copy)]
 #[repr(C)]
-struct Private<B, K> {
+struct Private<B> {
     keyblob: B,
     checksum: u32,
-    // TODO: Remove once cryptolib provides a function to recover the public key of a private key.
-    public: Public<K>,
 }
 
-// SAFETY: Private<B, K> is #[repr(C)] with B: Words (Pod, align 4), u32, and Public<K>.
-unsafe impl<B: Words, K: Words> bytemuck::Zeroable for Private<B, K> {}
-unsafe impl<B: Words, K: Words> bytemuck::Pod for Private<B, K> {}
+// SAFETY: Private<B> is #[repr(C)] with B: Words (Pod, align 4) and u32.
+unsafe impl<B: Words> bytemuck::Zeroable for Private<B> {}
+unsafe impl<B: Words> bytemuck::Pod for Private<B> {}
 
 impl<K: Words> Public<K> {
     unsafe fn borrow(&self, mode: EccKeyMode) -> Result<UnblindedKey, Error> {
@@ -208,7 +212,7 @@ impl<K: Words> Public<K> {
     }
 }
 
-impl<B: Words, K: Words> Private<B, K> {
+impl<B: Words> Private<B> {
     unsafe fn borrow(&self, mode: EccKeyMode) -> Result<BlindedKey, Error> {
         unsafe { BlindedKey::new(KeyMode::Ecc(mode), self.keyblob.as_ref(), self.checksum) }
     }

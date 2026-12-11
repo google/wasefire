@@ -18,6 +18,7 @@
 wasefire::applet!();
 
 use wasefire::crypto::ed25519::{Private, Public, is_supported};
+use wasefire::error::Code;
 
 pub fn main() -> ! {
     if is_supported() {
@@ -49,14 +50,22 @@ fn test(vectors: &[Vector]) {
     debug!("test(): Verifies Ed25519 signatures of test vectors.");
     for &Vector { name, private, public, message, signature } in vectors {
         debug!("- {name}");
-        let private = Private::import(private).unwrap();
+        match Private::import(private) {
+            Ok(private) => {
+                let mut a = [0; 32];
+                private.public().unwrap().export(&mut a).unwrap();
+                assert_eq!(&a, public);
+            }
+            Err(e) if e == Error::user(Code::InvalidLength) => (),
+            Err(e) => panic!("{e}"),
+        }
+        let pubkey = Public::import(public).unwrap();
         let mut a = [0; 32];
-        private.public().unwrap().export(&mut a).unwrap();
+        pubkey.export(&mut a).unwrap();
         assert_eq!(&a, public);
-        let public = Public::import(public).unwrap();
         let r = signature[.. 32].try_into().unwrap();
         let s = signature[32 ..].try_into().unwrap();
-        assert!(public.verify(message, r, s).unwrap());
+        assert!(pubkey.verify(message, r, s).unwrap());
     }
 }
 

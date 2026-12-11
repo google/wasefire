@@ -23,11 +23,15 @@ use crate::crypto::common::{
 use crate::error::unwrap_status;
 use crate::hardened_bool;
 
-pub fn ecdsa_keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+pub fn ecdsa_keygen() -> Result<OwnedBlindedKey, Error> {
     let mut private = OwnedBlindedKey::new(KeyMode::Ecc(EccKeyMode::EcdsaP384))?;
     let mut public = OwnedUnblindedKey::new(KeyMode::Ecc(EccKeyMode::EcdsaP384))?;
     unwrap_status(unsafe { otcrypto_ecdsa_p384_keygen(&mut private.0, &mut public.0) })?;
-    Ok((private, public))
+    Ok(private)
+}
+
+pub fn ecdsa_public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+    base_point_mult(private, EccKeyMode::EcdsaP384)
 }
 
 pub fn ecdsa_sign(
@@ -57,11 +61,15 @@ pub fn ecdsa_verify(
     Ok(result == hardened_bool::TRUE)
 }
 
-pub fn ecdh_keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+pub fn ecdh_keygen() -> Result<OwnedBlindedKey, Error> {
     let mut private = OwnedBlindedKey::new(KeyMode::Ecc(EccKeyMode::EcdhP384))?;
     let mut public = OwnedUnblindedKey::new(KeyMode::Ecc(EccKeyMode::EcdhP384))?;
     unwrap_status(unsafe { otcrypto_ecdh_p384_keygen(&mut private.0, &mut public.0) })?;
-    Ok((private, public))
+    Ok(private)
+}
+
+pub fn ecdh_public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+    base_point_mult(private, EccKeyMode::EcdhP384)
 }
 
 pub fn ecdh(
@@ -72,7 +80,16 @@ pub fn ecdh(
     Ok(shared)
 }
 
+fn base_point_mult(private: &BlindedKey, mode: EccKeyMode) -> Result<OwnedUnblindedKey, Error> {
+    let mut public = OwnedUnblindedKey::new(KeyMode::Ecc(mode))?;
+    unwrap_status(unsafe { otcrypto_ecc_p384_base_point_mult(private, &mut public.0) })?;
+    Ok(public)
+}
+
 unsafe extern "C" {
+    fn otcrypto_ecc_p384_base_point_mult(
+        private: *const BlindedKey, public: *mut UnblindedKey,
+    ) -> i32;
     fn otcrypto_ecdsa_p384_keygen(private: *mut BlindedKey, public: *mut UnblindedKey) -> i32;
     fn otcrypto_ecdsa_p384_sign(
         private: *const BlindedKey, digest: HashDigest, signature: *mut Word32Buf,

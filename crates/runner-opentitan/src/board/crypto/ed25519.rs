@@ -16,11 +16,15 @@ use core::alloc::Layout;
 
 use wasefire_board_api::Supported;
 use wasefire_board_api::crypto::ed25519::Api;
-use wasefire_error::{Code, Error};
+use wasefire_error::Error;
 
-use crate::board::crypto::{memshred, try_from_bytes, try_from_bytes_mut};
-use crate::crypto::common::{EccKeyMode, KeyMode, UnblindedKey};
+use crate::board::crypto::{
+    memshred, try_from_bytes, try_from_bytes_mut, unwrap_key, wrap_key, wrapped_size,
+};
+use crate::crypto::common::{BlindedKey, EccKeyMode, KeyMode, UnblindedKey};
 use crate::crypto::ed25519;
+
+type Keyblob = [u32; 20];
 
 pub enum Impl {}
 
@@ -29,13 +33,12 @@ impl Supported for Impl {}
 impl Api for Impl {
     const PRIVATE: Layout = Layout::new::<Private>();
     const PUBLIC: Layout = Layout::new::<Public>();
-    // TODO: We should use key wrapping once we figure out which key encryption key to use.
-    const WRAPPED: usize = 32;
+    const WRAPPED: usize = wrapped_size::<Keyblob>();
 
     fn generate(private: &mut [u8]) -> Result<(), Error> {
         let private = try_from_bytes_mut::<Private>(private)?;
         let privkey = ed25519::keygen()?;
-        private.key.copy_from_slice(privkey.0.key());
+        private.keyblob.copy_from_slice(privkey.0.keyblob());
         private.checksum = privkey.0.checksum;
         Ok(())
     }
@@ -59,7 +62,6 @@ impl Api for Impl {
         let signature = bytemuck::bytes_of(&signature);
         r.copy_from_slice(&signature[.. 32]);
         s.copy_from_slice(&signature[32 ..]);
-        r.reverse();
         Ok(())
     }
 
@@ -69,33 +71,26 @@ impl Api for Impl {
         let sig = bytemuck::bytes_of_mut(&mut signature);
         sig[.. 32].copy_from_slice(r);
         sig[32 ..].copy_from_slice(s);
-        sig[.. 32].reverse();
         let public = unsafe { public.borrow() }?;
         ed25519::verify(&public, message, &signature)
     }
 
     fn drop_private(private: &mut [u8]) -> Result<(), Error> {
         let private = try_from_bytes_mut::<Private>(private)?;
-        memshred(&mut private.key);
+        memshred(&mut private.keyblob);
         Ok(())
     }
 
     fn export_private(private: &[u8], wrapped: &mut [u8]) -> Result<(), Error> {
         let private = try_from_bytes::<Private>(private)?;
-        if wrapped.len() != Self::WRAPPED {
-            return Err(Error::user(Code::InvalidLength));
-        }
-        wrapped.copy_from_slice(bytemuck::bytes_of(&private.key));
-        Ok(())
+        let private = unsafe { private.borrow() }?;
+        wrap_key::<Keyblob>(&private, wrapped)
     }
 
     fn import_private(wrapped: &[u8], private: &mut [u8]) -> Result<(), Error> {
         let private = try_from_bytes_mut::<Private>(private)?;
-        if wrapped.len() != Self::WRAPPED {
-            return Err(Error::user(Code::InvalidLength));
-        }
-        bytemuck::bytes_of_mut(&mut private.key).copy_from_slice(wrapped);
-        private.checksum = unsafe { private.borrow()? }.checksum();
+        private.checksum =
+            unwrap_key(KeyMode::Ecc(EccKeyMode::Ed25519), wrapped, &mut private.keyblob)?;
         Ok(())
     }
 
@@ -123,7 +118,7 @@ struct Public {
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 #[repr(C)]
 struct Private {
-    key: [u32; 8],
+    keyblob: Keyblob,
     checksum: u32,
 }
 
@@ -134,7 +129,7 @@ impl Public {
 }
 
 impl Private {
-    unsafe fn borrow(&self) -> Result<UnblindedKey, Error> {
-        unsafe { UnblindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519), &self.key, self.checksum) }
+    unsafe fn borrow(&self) -> Result<BlindedKey, Error> {
+        unsafe { BlindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519), &self.keyblob, self.checksum) }
     }
 }

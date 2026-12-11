@@ -13,7 +13,11 @@
 // limitations under the License.
 
 use wasefire_board_api::crypto;
+use wasefire_board_api::rng::Api as _;
 use wasefire_error::{Code, Error};
+
+use crate::board::with_state;
+use crate::crypto::common::{AesKeyMode, BlindedKey, KeyMode, OwnedBlindedKey, memshred};
 
 mod aes;
 pub mod ecdh;
@@ -63,10 +67,54 @@ fn try_from_bytes_mut<T: bytemuck::Pod>(bytes: &mut [u8]) -> Result<&mut T, Erro
     bytemuck::try_from_bytes_mut(bytes).map_err(|_| Error::user(Code::InvalidArgument))
 }
 
-fn memshred(buffer: &mut [u32]) {
-    unsafe { hardened_memshred(buffer.as_mut_ptr(), buffer.len()) }
+const KEK_SALT_KEY: usize = 1;
+
+fn kek(create: bool) -> Result<OwnedBlindedKey, Error> {
+    let salt = match with_state(|state| state.storage.store.find(KEK_SALT_KEY))? {
+        Some(value) => {
+            let bytes: [u8; 32] =
+                value.try_into().map_err(|_| Error::internal(Code::InvalidState))?;
+            bytemuck::cast(bytes)
+        }
+        None if create => {
+            let mut salt = [0u32; 8];
+            crate::board::rng::Impl::fill_bytes(bytemuck::bytes_of_mut(&mut salt))?;
+            with_state(|state| {
+                state.storage.store.insert(KEK_SALT_KEY, bytemuck::bytes_of(&salt))
+            })?;
+            salt
+        }
+        None => return Err(Error::user(Code::InvalidArgument)),
+    };
+    OwnedBlindedKey::hw_backed(KeyMode::Aes(AesKeyMode::Kwp), 0, &salt)
 }
 
-unsafe extern "C" {
-    fn hardened_memshred(dest: *mut u32, word_len: usize);
+const fn wrapped_size<B: Words>() -> usize {
+    // key_config (6 words) + checksum (1) + keyblob_len (1) + keyblob + AES-KWP prefix (2),
+    // rounded up to a multiple of 64 bits (2 words).
+    let words = 10 + core::mem::size_of::<B>() / 4;
+    4 * (words + words % 2)
+}
+
+fn wrap_key<B: Words>(key: &BlindedKey, wrapped: &mut [u8]) -> Result<(), Error> {
+    let len = wrapped_size::<B>();
+    if wrapped.len() != len {
+        return Err(Error::user(Code::InvalidLength));
+    }
+    let kek = kek(true)?;
+    let mut buf = alloc::vec![0u32; len / 4];
+    key.wrap(&kek.0, &mut buf)?;
+    wrapped.copy_from_slice(bytemuck::cast_slice(&buf));
+    Ok(())
+}
+
+fn unwrap_key<B: Words>(mode: KeyMode, wrapped: &[u8], keyblob: &mut B) -> Result<u32, Error> {
+    let len = wrapped_size::<B>();
+    if wrapped.len() != len {
+        return Err(Error::user(Code::InvalidLength));
+    }
+    let kek = kek(false)?;
+    let mut buf = alloc::vec![0u32; len / 4];
+    bytemuck::cast_slice_mut(&mut buf).copy_from_slice(wrapped);
+    BlindedKey::unwrap(mode, &buf, &kek.0, keyblob.as_mut())
 }

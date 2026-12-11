@@ -100,7 +100,8 @@ impl board::store::HasStore for Board {
     type Storage = storage::Impl;
 
     // key 0: button
-    // keys 1-7: reserved
+    // key 1: crypto
+    // keys 2-7: reserved
     const FIRST_KEY: usize = 8;
 
     fn with_store<R>(f: impl FnOnce(&mut wasefire_store::Store<Self::Storage>) -> R) -> R {
