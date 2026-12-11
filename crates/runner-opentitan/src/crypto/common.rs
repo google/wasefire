@@ -162,6 +162,7 @@ impl KeyType {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum AesKeyMode {
     Cbc = 0xf3a,
+    Kwp = 0x7d5,
 }
 
 impl AesKeyMode {
@@ -171,7 +172,7 @@ impl AesKeyMode {
 
     fn key_length(self) -> usize {
         match self {
-            AesKeyMode::Cbc => 32,
+            AesKeyMode::Cbc | AesKeyMode::Kwp => 32,
         }
     }
 }
@@ -221,6 +222,7 @@ impl EccKeyMode {
 }
 
 // otcrypto_key_config_t
+#[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(C)]
 pub struct KeyConfig {
     pub version: i32,
@@ -230,6 +232,8 @@ pub struct KeyConfig {
     pub exportable: i32,
     pub security_level: i32,
 }
+
+const _: () = assert!(core::mem::size_of::<KeyConfig>() == 24);
 
 impl KeyConfig {
     pub fn new(key_mode: KeyMode) -> Self {
@@ -247,7 +251,21 @@ impl KeyConfig {
         }
     }
 
+    pub fn new_hw_backed(key_mode: KeyMode) -> Self {
+        KeyConfig {
+            version: 0x7f4, // Version 1
+            key_mode: key_mode.to_c(),
+            key_length: key_mode.key_length(false),
+            hw_backed: hardened_bool::TRUE,
+            exportable: hardened_bool::FALSE,
+            security_level: SecurityLevel::Low.to_c(),
+        }
+    }
+
     fn keyblob_length(&self) -> Result<usize, Error> {
+        if self.hw_backed == hardened_bool::TRUE {
+            return Ok(36);
+        }
         Error::user(Code::InvalidLength)
             .check(self.key_length > 0 && self.key_length.is_multiple_of(4))?;
         let mut key_length = self.key_length;
@@ -301,11 +319,6 @@ impl UnblindedKey {
 
     pub fn key(&self) -> &[u32] {
         unsafe { core::slice::from_raw_parts(self.key, self.key_length / 4) }
-    }
-
-    #[cfg(feature = "ed25519")]
-    pub fn key_mut(&mut self) -> &mut [u32] {
-        unsafe { core::slice::from_raw_parts_mut(self.key, self.key_length / 4) }
     }
 
     pub fn checksum(&self) -> u32 {
@@ -371,6 +384,35 @@ impl BlindedKey {
         unsafe { otcrypto_integrity_blinded_checksum(self) }
     }
 
+    pub fn wrap(&self, kek: &BlindedKey, wrapped: &mut [u32]) -> Result<(), Error> {
+        unwrap_status(unsafe { otcrypto_key_wrap(self, kek, &mut wrapped.into()) })?;
+        Ok(())
+    }
+
+    pub fn unwrap(
+        key_mode: KeyMode, wrapped: &[u32], kek: &BlindedKey, keyblob: &mut [u32],
+    ) -> Result<u32, Error> {
+        let config = KeyConfig::new(key_mode);
+        let keyblob_length = config.keyblob_length()?;
+        Error::user(Code::InvalidLength).check(4 * keyblob.len() == keyblob_length)?;
+        let mut unwrapped =
+            BlindedKey { config, keyblob_length, keyblob: keyblob.as_mut_ptr(), checksum: 0 };
+        let mut success = hardened_bool::FALSE;
+        let status =
+            unsafe { otcrypto_key_unwrap(&wrapped.into(), kek, &mut success, &mut unwrapped) };
+        let result: Result<u32, Error> = try {
+            unwrap_status(status)?;
+            Error::user(Code::InvalidArgument).check(success == hardened_bool::TRUE)?;
+            Error::user(Code::InvalidArgument).check(unwrapped.config == config)?;
+            Error::user(Code::InvalidArgument).check(unwrapped.keyblob_length == keyblob_length)?;
+            unwrapped.checksum
+        };
+        if result.is_err() {
+            memshred(keyblob);
+        }
+        result
+    }
+
     fn layout(keyblob_length: usize) -> Result<Layout, Error> {
         Error::user(Code::InvalidLength)
             .check(keyblob_length > 0 && keyblob_length.is_multiple_of(4))?;
@@ -383,6 +425,7 @@ pub struct OwnedBlindedKey(pub BlindedKey);
 
 impl Drop for OwnedBlindedKey {
     fn drop(&mut self) {
+        unsafe { hardened_memshred(self.0.keyblob, self.0.keyblob_length / 4) };
         let ptr = self.0.keyblob as *mut u8;
         let layout = BlindedKey::layout(self.0.keyblob_length).unwrap();
         unsafe { dealloc(ptr, layout) };
@@ -401,6 +444,12 @@ impl OwnedBlindedKey {
         Ok(OwnedBlindedKey(BlindedKey { config, keyblob_length, keyblob, checksum: 0 }))
     }
 
+    pub fn hw_backed(key_mode: KeyMode, version: u32, salt: &[u32; 8]) -> Result<Self, Error> {
+        let mut key = Self::new_config(KeyConfig::new_hw_backed(key_mode))?;
+        unwrap_status(unsafe { otcrypto_hw_backed_key(version, salt.as_ptr(), &mut key.0) })?;
+        Ok(key)
+    }
+
     pub fn import(
         config: KeyConfig, share0: ConstWord32Buf, share1: ConstWord32Buf,
     ) -> Result<Self, Error> {
@@ -414,7 +463,20 @@ impl OwnedBlindedKey {
     }
 }
 
+pub fn memshred(buffer: &mut [u32]) {
+    unsafe { hardened_memshred(buffer.as_mut_ptr(), buffer.len()) }
+}
+
 unsafe extern "C" {
+    fn hardened_memshred(dest: *mut u32, word_len: usize);
+    fn otcrypto_hw_backed_key(version: u32, salt: *const u32, key: *mut BlindedKey) -> i32;
+    fn otcrypto_key_wrap(
+        key_to_wrap: *const BlindedKey, key_kek: *const BlindedKey, wrapped_key: *mut Word32Buf,
+    ) -> i32;
+    fn otcrypto_key_unwrap(
+        wrapped_key: *const ConstWord32Buf, key_kek: *const BlindedKey, success: *mut i32,
+        unwrapped_key: *mut BlindedKey,
+    ) -> i32;
     fn otcrypto_import_blinded_key(
         share0: *const ConstWord32Buf, share1: *const ConstWord32Buf, key: *mut BlindedKey,
     ) -> i32;

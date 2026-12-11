@@ -12,12 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// sw/device/lib/crypto/include/ed25519.h
+// sw/device/lib/crypto/include/ecc_curve25519.h
 
 use wasefire_error::Error;
 
 use crate::crypto::common::{
-    ConstByteBuf, ConstWord32Buf, EccKeyMode, KeyMode, OwnedUnblindedKey, UnblindedKey, Word32Buf,
+    BlindedKey, ConstByteBuf, ConstWord32Buf, EccKeyMode, KeyMode, OwnedBlindedKey,
+    OwnedUnblindedKey, UnblindedKey, Word32Buf,
 };
 use crate::error::unwrap_status;
 use crate::hardened_bool;
@@ -34,26 +35,24 @@ impl SignMode {
     }
 }
 
-pub fn keygen() -> Result<OwnedUnblindedKey, Error> {
-    let mut private = OwnedUnblindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519))?;
-    super::drbg::generate_words(private.0.key_mut())?;
-    private.0.checksum = private.0.checksum();
+pub fn keygen() -> Result<OwnedBlindedKey, Error> {
+    let mut private = OwnedBlindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519))?;
+    let mut public = OwnedUnblindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519))?;
+    unwrap_status(unsafe { otcrypto_ed25519_keygen(&mut private.0, &mut public.0) })?;
     Ok(private)
 }
 
-pub fn public(private: &UnblindedKey) -> Result<OwnedUnblindedKey, Error> {
+pub fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
     let mut public = OwnedUnblindedKey::new(KeyMode::Ecc(EccKeyMode::Ed25519))?;
-    unwrap_status(unsafe { otcrypto_ed25519_keygen(private, &mut public.0) })?;
+    unwrap_status(unsafe { otcrypto_ed25519_public_key_from_private(private, &mut public.0) })?;
     Ok(public)
 }
 
-pub fn sign(
-    private: &UnblindedKey, message: &[u8], signature: &mut [u32; 16],
-) -> Result<(), Error> {
+pub fn sign(private: &BlindedKey, message: &[u8], signature: &mut [u32; 16]) -> Result<(), Error> {
     unwrap_status(unsafe {
         otcrypto_ed25519_sign(
             private,
-            &mut message.into(),
+            &message.into(),
             SignMode::Eddsa.to_c(),
             &mut signature.as_mut_slice().into(),
         )
@@ -66,9 +65,9 @@ pub fn verify(public: &UnblindedKey, message: &[u8], signature: &[u32; 16]) -> R
     unwrap_status(unsafe {
         otcrypto_ed25519_verify(
             public,
-            &mut message.into(),
+            &message.into(),
             SignMode::Eddsa.to_c(),
-            &mut signature.as_slice().into(),
+            &signature.as_slice().into(),
             &mut result,
         )
     })?;
@@ -76,13 +75,16 @@ pub fn verify(public: &UnblindedKey, message: &[u8], signature: &[u32; 16]) -> R
 }
 
 unsafe extern "C" {
-    fn otcrypto_ed25519_keygen(private: *const UnblindedKey, public: *mut UnblindedKey) -> i32;
+    fn otcrypto_ed25519_keygen(private: *mut BlindedKey, public: *mut UnblindedKey) -> i32;
+    fn otcrypto_ed25519_public_key_from_private(
+        private: *const BlindedKey, public: *mut UnblindedKey,
+    ) -> i32;
     fn otcrypto_ed25519_sign(
-        private: *const UnblindedKey, message: *mut ConstByteBuf, mode: i32,
+        private: *const BlindedKey, message: *const ConstByteBuf, mode: i32,
         signature: *mut Word32Buf,
     ) -> i32;
     fn otcrypto_ed25519_verify(
-        public: *const UnblindedKey, message: *mut ConstByteBuf, mode: i32,
-        signature: *mut ConstWord32Buf, result: *mut i32,
+        public: *const UnblindedKey, message: *const ConstByteBuf, mode: i32,
+        signature: *const ConstWord32Buf, result: *mut i32,
     ) -> i32;
 }

@@ -40,7 +40,8 @@ pub trait Curve<const N: usize>: Send {
     const MODE: EccKeyMode;
     type Key: Words;
     type Keyblob: Words;
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error>;
+    fn keygen() -> Result<OwnedBlindedKey, Error>;
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error>;
     fn ecdh(
         private: &BlindedKey, public: &UnblindedKey, config: KeyConfig,
     ) -> Result<OwnedBlindedKey, Error>;
@@ -51,8 +52,12 @@ impl Curve<32> for P256Curve {
     type Key = [u32; 16];
     type Keyblob = [u32; 20];
 
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+    fn keygen() -> Result<OwnedBlindedKey, Error> {
         p256::ecdh_keygen()
+    }
+
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+        p256::ecdh_public(private)
     }
 
     fn ecdh(
@@ -67,8 +72,12 @@ impl Curve<48> for P384Curve {
     type Key = [u32; 24];
     type Keyblob = [u32; 28];
 
-    fn keygen() -> Result<(OwnedBlindedKey, OwnedUnblindedKey), Error> {
+    fn keygen() -> Result<OwnedBlindedKey, Error> {
         p384::ecdh_keygen()
+    }
+
+    fn public(private: &BlindedKey) -> Result<OwnedUnblindedKey, Error> {
+        p384::ecdh_public(private)
     }
 
     fn ecdh(
@@ -81,29 +90,29 @@ impl Curve<48> for P384Curve {
 impl<C> Supported for Impl<C> {}
 
 impl<C: Curve<N>, const N: usize> Api<N> for Impl<C> {
-    const PRIVATE: Layout = Layout::new::<Private<C::Keyblob, C::Key>>();
+    const PRIVATE: Layout = Layout::new::<Private<C::Keyblob>>();
     const PUBLIC: Layout = Layout::new::<Public<C::Key>>();
     const SHARED: Layout = Layout::new::<Shared<C::Key>>();
 
     fn generate(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
-        let (privkey, pubkey) = C::keygen()?;
+        let private = try_from_bytes_mut::<Private<C::Keyblob>>(private)?;
+        let privkey = C::keygen()?;
         private.keyblob.as_mut().copy_from_slice(privkey.0.keyblob());
         private.checksum = privkey.0.checksum;
-        private.public.key.as_mut().copy_from_slice(pubkey.0.key());
-        private.public.checksum = pubkey.0.checksum;
         Ok(())
     }
 
     fn public(private: &[u8], public: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes::<Private<C::Keyblob>>(private)?;
         let public = try_from_bytes_mut::<Public<C::Key>>(public)?;
-        *public = private.public;
+        let pubkey = C::public(&unsafe { private.borrow(C::MODE)? })?;
+        public.key.as_mut().copy_from_slice(pubkey.0.key());
+        public.checksum = pubkey.0.checksum;
         Ok(())
     }
 
     fn shared(private: &[u8], public: &[u8], shared: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes::<Private<C::Keyblob>>(private)?;
         let public = try_from_bytes::<Public<C::Key>>(public)?;
         let shared = try_from_bytes_mut::<Shared<C::Key>>(shared)?;
         let private = unsafe { private.borrow(C::MODE) }?;
@@ -118,7 +127,7 @@ impl<C: Curve<N>, const N: usize> Api<N> for Impl<C> {
     }
 
     fn drop_private(private: &mut [u8]) -> Result<(), Error> {
-        let private = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(private)?;
+        let private = try_from_bytes_mut::<Private<C::Keyblob>>(private)?;
         memshred(private.keyblob.as_mut());
         Ok(())
     }
@@ -168,11 +177,8 @@ pub fn syscall(
     fn update_checksum<C: Curve<N>, const N: usize>(
         memory: impl wasefire_board_api::applet::Memory, ptr: u32,
     ) -> Result<u32, wasefire_board_api::Failure> {
-        let key =
-            memory.get_mut(ptr, core::mem::size_of::<Private<C::Keyblob, C::Key>>() as u32)?;
-        let key = try_from_bytes_mut::<Private<C::Keyblob, C::Key>>(key)?;
-        key.checksum = unsafe { key.borrow(C::MODE)? }.checksum();
-        let key = &mut key.public;
+        let key = memory.get_mut(ptr, core::mem::size_of::<Private<C::Keyblob>>() as u32)?;
+        let key = try_from_bytes_mut::<Private<C::Keyblob>>(key)?;
         key.checksum = unsafe { key.borrow(C::MODE)? }.checksum();
         Ok(0)
     }
@@ -197,16 +203,14 @@ unsafe impl<K: Words> bytemuck::Pod for Public<K> {}
 
 #[derive(Clone, Copy)]
 #[repr(C)]
-struct Private<B, K> {
+struct Private<B> {
     keyblob: B,
     checksum: u32,
-    // TODO: Remove once cryptolib provides a function to recover the public key of a private key.
-    public: Public<K>,
 }
 
-// SAFETY: Private<B, K> is #[repr(C)] with B: Words (Pod, align 4), u32, and Public<K>.
-unsafe impl<B: Words, K: Words> bytemuck::Zeroable for Private<B, K> {}
-unsafe impl<B: Words, K: Words> bytemuck::Pod for Private<B, K> {}
+// SAFETY: Private<B> is #[repr(C)] with B: Words (Pod, align 4) and u32.
+unsafe impl<B: Words> bytemuck::Zeroable for Private<B> {}
+unsafe impl<B: Words> bytemuck::Pod for Private<B> {}
 
 #[derive(Clone, Copy)]
 #[repr(C)]
@@ -225,7 +229,7 @@ impl<K: Words> Public<K> {
     }
 }
 
-impl<B: Words, K: Words> Private<B, K> {
+impl<B: Words> Private<B> {
     unsafe fn borrow(&self, mode: EccKeyMode) -> Result<BlindedKey, Error> {
         unsafe { BlindedKey::new(KeyMode::Ecc(mode), self.keyblob.as_ref(), self.checksum) }
     }
