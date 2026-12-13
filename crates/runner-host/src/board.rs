@@ -17,7 +17,7 @@ pub(crate) mod button;
 pub(crate) mod clock;
 mod crypto;
 mod debug;
-mod led;
+pub(crate) mod led;
 pub(crate) mod platform;
 mod rng;
 pub(crate) mod timer;

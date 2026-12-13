@@ -77,3 +77,14 @@ The applet was killed.
 ```
 
 Where the applet was uninstalled (and thus killed) with `wasefire applet-uninstall`.
+
+Automated tests can read the current LED state using an optional Unix socket. Start the host runner
+with a free socket path in a directory you control:
+
+```sh
+wasefire host -- --led-socket /path/to/led.sock
+```
+
+Connect to that path with a Unix socket client. The runner sends one line, `on` or `off`, and closes
+the connection. Connect again to get a new snapshot. The socket accepts no commands and works with
+either the terminal or the web interface.

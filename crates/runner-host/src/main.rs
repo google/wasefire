@@ -89,6 +89,10 @@ struct Flags {
     #[arg(long, default_value = "127.0.0.1:5000")]
     web_addr: SocketAddr,
 
+    /// Unix socket that sends the current LED state ("on" or "off") on each connection.
+    #[arg(long)]
+    led_socket: Option<PathBuf>,
+
     /// Platform name (in hexadecimal).
     #[arg(long, default_value = option_env!("WASEFIRE_HOST_NAME").unwrap_or_default())]
     name: Option<String>,
@@ -188,6 +192,12 @@ async fn main() -> Result<()> {
     });
     board::uart::Uarts::init();
     board::usb::init().await?;
+    if let Some(path) = &FLAGS.led_socket
+        && let Err(error) = board::led::serve_socket(path)
+    {
+        eprintln!("{error:#}");
+        cleanup::shutdown(1);
+    }
     if matches!(FLAGS.interface, Interface::Stdio) {
         tokio::task::spawn_blocking(|| {
             use std::io::BufRead;
