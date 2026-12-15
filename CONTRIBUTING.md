@@ -23,8 +23,9 @@ Guidelines](https://opensource.google/conduct/).
 
 ## Accepted pull requests
 
-This project only accepts pull requests motivated by a concrete use-case. An existing issue does not
-count as motivation on its own (issues only document possible directions, not planned work).
+This project only accepts pull requests motivated by a concrete use-case, which must be clearly
+explained in the pull request description. An existing issue does not count as motivation on its own
+(issues only document possible directions, not planned work).
 
 ## LLM usage policy
 
