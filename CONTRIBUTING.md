@@ -25,7 +25,8 @@ Guidelines](https://opensource.google/conduct/).
 
 This project only accepts pull requests motivated by a concrete use-case, which must be clearly
 explained in the pull request description. An existing issue does not count as motivation on its own
-(issues only document possible directions, not planned work).
+(issues only document possible directions, not planned work). Trivial pull requests, such as typo
+fixes or other obvious changes, do not require a use-case description.
 
 ## LLM usage policy
 
