@@ -21,6 +21,11 @@ Visit <https://cla.developers.google.com/> to see your current agreements or to 
 This project follows [Google's Open Source Community
 Guidelines](https://opensource.google/conduct/).
 
+## Accepted pull requests
+
+This project only accepts pull requests motivated by a concrete use-case. An existing issue does not
+count as motivation on its own (issues only document possible directions, not planned work).
+
 ## LLM usage policy
 
 You are free to use LLMs to assist you, but you remain accountable for your contributions. Do not
@@ -30,17 +35,13 @@ non-trivial use of LLMs must be disclosed in the PR description.
 
 ## Contribution process
 
-**If you don't have a specific contribution in mind**, feel free to browse the list of [good first
-issues](https://github.com/google/wasefire/contribute) to find something you like. Then simply reply
-on the issue mentioning your interest, or open a pull request directly.
-
-**If you have a specific change ready**, feel free to send the pull request for review. Make sure
-you follow the steps for
-[contributing](https://google.github.io/wasefire/dev/contributing/index.html) in this repository.
+**If you have a change ready**, feel free to open a pull request for review. Make sure you follow
+the steps for [contributing](https://google.github.io/wasefire/dev/contributing/index.html) in this
+repository.
 
 **In all other cases**, feel free to open a new issue for discussion. Depending on the type of
-issue, the initial comment would describe a specific problem you encountered, the motivation for a
-change or feature request you would like, possible design or implementation ideas you have, etc.
+issue, the initial comment should describe a specific problem you encountered, the motivation for a
+change or feature request, possible design or implementation ideas, etc.
 
 You can find more information on how to [open an
 issue](https://help.github.com/articles/about-issues) or [create a pull
