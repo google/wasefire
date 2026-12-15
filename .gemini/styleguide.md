@@ -36,3 +36,9 @@ value needs to be shared in multiple places.
 ### Variable shadowing
 
 It is ok to shadow variables.
+
+### Nightly Rust
+
+This is a nightly-only Rust project with the version pinned in `rust-toolchain.toml`. It is ok to
+use unstable features and APIs supported by that toolchain; do not flag them for requiring nightly
+or ask for stable Rust compatibility.
