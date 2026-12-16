@@ -8,7 +8,6 @@ publish = false
 [features]
 button-ior13 = []  # default is ioc12
 ed25519 = ["wasefire-scheduler/board-api-crypto-ed25519"]
-software-ed25519 = ["wasefire-scheduler/software-crypto-ed25519"]
 usb-ctap = ["dep:usbd-hid", "_usb", "wasefire-scheduler/board-api-usb-ctap"]
 
 # Implements vendor APIs for testing.
