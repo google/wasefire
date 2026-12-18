@@ -60,6 +60,20 @@ for crate in $(get_crates); do
   update_crate "$crate"
 done
 
+get_gems() { sed -En 's/^.*ensure_gem ([^ ]+) .*$/\1/p' scripts/wrapper.sh; }
+update_gem() {
+  local gem=$1
+  local version
+  version=$(x curl -fLSs "https://rubygems.org/api/v1/versions/$gem/latest.json" \
+    | sed -En 's/^\{"version":"([^"]*)"\}$/\1/p')
+  echo "$version" | grep -q '^[0-9]\+\.[0-9]\+\.[0-9]\+$' \
+    || e "Invalid version '$version' for $gem"
+  x sed -Ei 's/(ensure_gem '"$gem"') [^ ]+ /\1 '"$version"' /' scripts/wrapper.sh
+}
+for gem in $(get_gems); do
+  update_gem "$gem"
+done
+
 get_repos() { sed -n 's/^    REPO=//p' scripts/wrapper.sh; }
 update_repo() {
   local repo=$1

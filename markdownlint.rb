@@ -14,7 +14,7 @@
 
 all
 
-rule 'MD013', :line_length => 100 # Line length
+rule 'MD013', :line_length => 100, :treat_links_as_single_words => true # Line length
 rule 'MD026', :punctuation => '.,;!' # Trailing punctuation in header
 rule 'MD033', :allowed_elements => 'iframe' # Web UI iframe in book
 

@@ -64,6 +64,26 @@ case "$1" in
 esac
 [ $IS_CARGO = y ] && run "$@"
 
+ensure_gem() {
+  ensure bin gem
+  export GEM_HOME="$CARGO_ROOT/gem/$1"
+  export GEM_PATH="$GEM_HOME"
+  { gem list --local --exact "$1" | grep -q "^$1 ($2)\$"; } && return
+  rm -rf "$GEM_HOME"
+  x gem install --no-document --install-dir="$GEM_HOME" "$1" --version="$2" >&2
+}
+
+IS_GEM=y
+# This list is read and modified by scripts/upgrade.sh. It is also read by scripts/ci-cache.sh.
+case "$1" in
+  mdl) ensure_gem mdl 0.18.1 ;;
+  *) IS_GEM=n ;;
+esac
+if [ $IS_GEM = y ]; then
+  cmd="$1"; shift
+  run ruby "$GEM_HOME/bin/$cmd" "$@"
+fi
+
 # download <URL> [<chmod> [<name>]]
 download() {
   local name="${3:-${1##*/}}"
