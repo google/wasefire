@@ -1,3 +1,3 @@
 # API
 
-The board API is documented [here](https://docs.rs/wasefire-board-api).
+The board API is documented on [docs.rs](https://docs.rs/wasefire-board-api).

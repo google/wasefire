@@ -29,7 +29,7 @@ is_dev || x ./scripts/ci-changelog.sh
 x cargo xtask textreview
 x ./scripts/sync.sh
 x ./scripts/publish.sh --dry-run
-x ./scripts/wrapper.sh mdl -g -s markdownlint.rb .
+x ./scripts/wrapper.sh rumdl check --deny-config-warnings
 x ./scripts/ci-tombi.sh
 x ./scripts/ci-applets.sh
 x ./scripts/ci-runners.sh

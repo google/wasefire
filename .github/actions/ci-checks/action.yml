@@ -31,7 +31,7 @@ runs:
       run: ./scripts/publish.sh --dry-run
       shell: bash
     - if: ${{ inputs.check == 'markdown' }}
-      run: ./scripts/wrapper.sh mdl -g -s markdownlint.rb .
+      run: ./scripts/wrapper.sh rumdl check --deny-config-warnings
       shell: bash
     - if: ${{ inputs.check == 'tombi' }}
       run: ./scripts/ci-tombi.sh

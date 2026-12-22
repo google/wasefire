@@ -33,6 +33,7 @@ copy_schema() {
 copy_schema cargo-config
 copy_schema cargo-lints-clippy
 copy_schema cargo-lints-rust
+copy_schema rumdl
 copy_schema rust-toolchain
 copy_schema rustfmt
 

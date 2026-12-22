@@ -85,8 +85,8 @@ The minimum set of third-party dependencies is currently:
 Additional dependencies are used by:
 
 - the actual board implementation:
-   - (e.g. `cortex-m-rt`, `nrf52840-hal`, `panic-abort` for nordic)
-   - (e.g. `tokio`, `usbip-device`, `aes`, `rand` for linux)
+  - (e.g. `cortex-m-rt`, `nrf52840-hal`, `panic-abort` for nordic)
+  - (e.g. `tokio`, `usbip-device`, `aes`, `rand` for linux)
 - compilation (e.g. `proc-macro2`, `quote`)
 - debugging (e.g. `defmt`, `defmt-rtt`, `log`, `env_logger`)
 - tooling (e.g. `anyhow`, `clap`)
