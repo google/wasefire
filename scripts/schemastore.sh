@@ -24,7 +24,9 @@ TARGET=target/tombi/https/www.schemastore.org
 [ -e $SOURCE/.git ] || x git submodule update --init $SOURCE
 
 mkdir -p $TARGET/api/json
-cp $SOURCE/src/api/json/catalog.json $TARGET/api/json
+sed 's#https://raw\.githubusercontent\.com/SchemaStore/schemastore/master/src/schemas/json/#'\
+'https://www.schemastore.org/#' $SOURCE/src/api/json/catalog.json \
+  > $TARGET/api/json/catalog.json
 
 copy_schema() {
   cp $SOURCE/src/schemas/json/$1.json $TARGET

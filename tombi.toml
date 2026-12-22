@@ -8,7 +8,3 @@ line-width = 100
 [[schemas]]
 path = "target/tombi/https/www.schemastore.org/cargo.json"
 include = ["Cargo.toml"]
-
-[[schemas]]
-path = "target/tombi/https/www.schemastore.org/rumdl.json"
-include = ["rumdl.toml"]
