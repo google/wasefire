@@ -1,0 +1,17 @@
+[global]
+cache = false
+disable = [
+  "MD001",  # Heading levels should only increment by one level at a time
+  "MD041",  # First line in file should be a top level heading
+]
+exclude = ["third_party"]
+line-length = 100
+
+[per-file-ignores]
+"book/src/SUMMARY.md" = ["MD042"]  # Draft chapters
+"book/src/applet/README.md" = ["MD057"]  # mdbook compiles README.md to index.html
+"book/src/applet/run.md" = ["MD057"]  # mdbook compiles README.md to index.html
+"book/src/quick/webui.md" = ["MD057"]  # Built by crates/webui
+
+[MD033]
+allowed-elements = ["iframe"]  # Web UI iframe in book
