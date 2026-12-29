@@ -8,6 +8,7 @@
 
 ### Patch
 
+- Speed up execution by not moving the thread on every instruction
 - Reject host results with the wrong type without losing the pending call
 - Fix incorrect length computation for memories with 65536 pages
 - Remove now stable `never_type` attribute

@@ -744,10 +744,10 @@ struct Global {
     value: Val,
 }
 
-enum ThreadResult<'m> {
-    Continue(Thread<'m>),
+enum StepResult {
+    Continue,
     Done(Vec<Val>),
-    Host,
+    Host { index: usize, args: Vec<Val> },
 }
 
 impl<'m> Thread<'m> {
@@ -763,9 +763,9 @@ impl<'m> Thread<'m> {
         let (state, results) = loop {
             let s = thread.parser.save();
             match thread.step(store).unwrap() {
-                ThreadResult::Continue(x) => thread = x,
-                ThreadResult::Done(x) => break (s, x),
-                ThreadResult::Host => unreachable!(),
+                StepResult::Continue => (),
+                StepResult::Done(x) => break (s, x),
+                StepResult::Host { .. } => unreachable!(),
             }
         };
         unsafe { mut_parser.restore(state) };
@@ -780,14 +780,17 @@ impl<'m> Thread<'m> {
             // TODO: When trapping, we could return some CoreDump<'m> that contains the Thread<'m>.
             // This permits to dump the frames.
             match self.step(store)? {
-                ThreadResult::Continue(x) => self = x,
-                ThreadResult::Done(x) => return Ok(RunResult::Done(x)),
-                ThreadResult::Host => return Ok(RunResult::Host(Call { store })),
+                StepResult::Continue => (),
+                StepResult::Done(x) => return Ok(RunResult::Done(x)),
+                StepResult::Host { index, args } => {
+                    store.threads.push(Continuation { thread: self, index, args });
+                    return Ok(RunResult::Host(Call { store }));
+                }
             }
         }
     }
 
-    fn step(mut self, store: &mut Store<'m>) -> Result<ThreadResult<'m>, Error> {
+    fn step(&mut self, store: &mut Store<'m>) -> Result<StepResult, Error> {
         use Instr::*;
         let inst_id = self.frame().inst_id;
         let inst = &mut store.insts[inst_id];
@@ -997,7 +1000,7 @@ impl<'m> Thread<'m> {
                 table.elems[i ..][.. n].fill(val);
             }
         }
-        Ok(ThreadResult::Continue(self))
+        Ok(StepResult::Continue)
     }
 
     fn inst_id(&self) -> usize {
@@ -1050,7 +1053,7 @@ impl<'m> Thread<'m> {
         self.frame().labels_cnt += 1;
     }
 
-    fn pop_label(mut self, l: LabelIdx, offset: usize) -> ThreadResult<'m> {
+    fn pop_label(&mut self, l: LabelIdx, offset: usize) -> StepResult {
         let frame = self.frame();
         let i = frame.labels_cnt - l as usize - 1;
         if i == 0 {
@@ -1062,10 +1065,10 @@ impl<'m> Thread<'m> {
         let val_pos = self.values().len() - val_cnt as usize;
         self.values().drain(val_pos - pop_cnt as usize .. val_pos);
         self.take_jump(offset);
-        ThreadResult::Continue(self)
+        StepResult::Continue
     }
 
-    fn exit_label(mut self) -> ThreadResult<'m> {
+    fn exit_label(&mut self) -> StepResult {
         let frame = self.frame();
         frame.labels_cnt -= 1;
         if frame.labels_cnt == 0 {
@@ -1073,26 +1076,26 @@ impl<'m> Thread<'m> {
             let values = self.pop_values(arity);
             let frame = self.frames.pop().unwrap();
             if self.frames.is_empty() {
-                return ThreadResult::Done(values);
+                return StepResult::Done(values);
             }
             self.parser = frame.ret;
             self.values().extend(values);
         }
-        ThreadResult::Continue(self)
+        StepResult::Continue
     }
 
-    fn exit_frame(mut self) -> ThreadResult<'m> {
+    fn exit_frame(&mut self) -> StepResult {
         let prev_stack = self.frame().prev_stack;
         let mut values = self.values().split_off(prev_stack);
         let frame = self.frames.pop().unwrap();
         let mid = values.len() - frame.arity;
         if self.frames.is_empty() {
             values.drain(0 .. mid);
-            return ThreadResult::Done(values);
+            return StepResult::Done(values);
         }
         self.parser = frame.ret;
         self.values().extend_from_slice(&values[mid ..]);
-        ThreadResult::Continue(self)
+        StepResult::Continue
     }
 
     fn take_jump(&mut self, offset: usize) {
@@ -1347,7 +1350,7 @@ impl<'m> Thread<'m> {
         self.push_value(z)
     }
 
-    fn invoke(mut self, store: &mut Store<'m>, ptr: Ptr) -> Result<ThreadResult<'m>, Error> {
+    fn invoke(&mut self, store: &mut Store<'m>, ptr: Ptr) -> Result<StepResult, Error> {
         // TODO: This should be based on actual size in RAM.
         const MAX_FRAMES: usize = 1000;
         if self.frames.len() >= MAX_FRAMES {
@@ -1359,20 +1362,18 @@ impl<'m> Thread<'m> {
                 let index = ptr.index() as usize;
                 let t = store.funcs[index].1;
                 let args = self.pop_values(t.params.len());
-                store.threads.push(Continuation { thread: self, index, args });
-                return Ok(ThreadResult::Host);
+                return Ok(StepResult::Host { index, args });
             }
             Side::Wasm(x) => x,
         };
         let (mut parser, side_table) = store.insts[inst_id].module.func(ptr.index());
         let mut locals = self.pop_values(t.params.len());
         append_locals(&mut parser, &mut locals);
-        let ret = self.parser;
-        self.parser = parser;
+        let ret = core::mem::replace(&mut self.parser, parser);
         let prev_stack = self.values().len();
         let frame = Frame::new(inst_id, t.results.len(), ret, locals, side_table, prev_stack);
         self.frames.push(frame);
-        Ok(ThreadResult::Continue(self))
+        Ok(StepResult::Continue)
     }
 }
 
@@ -1601,4 +1602,61 @@ fn memory_too_small(x: usize, n: usize, mem: &Memory) {
     let _ = (x, n, mem);
     #[cfg(feature = "debug")]
     eprintln!("Memory too small: {x} + {n} > {}", mem.len());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compile(wat: &str) -> Vec<u8> {
+        let raw = wast::parser::parse::<wast::Wat>(&wast::parser::ParseBuffer::new(wat).unwrap())
+            .unwrap()
+            .encode()
+            .unwrap();
+        crate::prepare(&raw).unwrap()
+    }
+
+    #[test]
+    fn step_ref_handles_calls_loops_and_host_calls() {
+        let wasm = compile(
+            r#"
+            (module
+              (import "env" "add1" (func $add1 (param i32) (result i32)))
+              (func (export "sum") (param $n i32) (result i32)
+                (local $acc i32)
+                (local $i i32)
+                (loop $L
+                  (if (i32.lt_s (local.get $i) (local.get $n))
+                    (then
+                      (local.set $acc (i32.add (local.get $acc) (call $add1 (local.get $i))))
+                      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+                      (br $L)
+                    )
+                  )
+                )
+                (local.get $acc)
+              )
+            )
+            "#,
+        );
+        let module = Module::new(&wasm).unwrap();
+        let mut store = Store::default();
+        store.link_func("env", "add1", 1, 1).unwrap();
+        let inst = store.instantiate(module, &mut []).unwrap();
+        let mut res = store.invoke(inst, "sum", vec![Val::I32(5)]).unwrap();
+        let done = loop {
+            match res {
+                RunResult::Done(v) => break v,
+                RunResult::Host(call) => {
+                    let arg = match call.args()[0] {
+                        Val::I32(x) => x,
+                        _ => unreachable!(),
+                    };
+                    res = call.resume(&[Val::I32(arg + 1)]).unwrap();
+                }
+            }
+        };
+        // (0+1) + (1+1) + (2+1) + (3+1) + (4+1) = 15
+        assert!(matches!(done.as_slice(), [Val::I32(15)]));
+    }
 }
